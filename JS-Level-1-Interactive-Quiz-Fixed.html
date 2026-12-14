@@ -1,0 +1,511 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0a0e1c">
+<title>JavaScript Level 1 — Interactive Quiz</title>
+<style>
+:root{
+  --bg:#0a0e1c;
+  --panel:#151b33;
+  --panel2:#1b2342;
+  --line:rgba(255,255,255,.09);
+  --text:#e9edfa;
+  --muted:#94a0c4;
+  --ok:#2fbf7b;
+  --okbg:rgba(47,191,123,.16);
+  --bad:#f0555b;
+  --badbg:rgba(240,85,91,.15);
+  --accent:#7c9cff;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0}
+body{
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  color:var(--text);
+  background-color:var(--bg);
+  background-image:
+    radial-gradient(900px 520px at 8% -8%, rgba(124,156,255,.20), transparent 62%),
+    radial-gradient(760px 460px at 105% 4%, rgba(79,209,197,.16), transparent 58%),
+    radial-gradient(700px 500px at 50% 110%, rgba(159,122,234,.14), transparent 60%);
+  background-attachment:fixed;
+  min-height:100vh;
+  padding:16px 14px calc(78px + env(safe-area-inset-bottom));
+  font-size:16px;
+  line-height:1.5;
+}
+.wrap{max-width:720px;margin:0 auto}
+.hidden{display:none !important}
+
+/* ---------- brand footer ---------- */
+.brand{
+  position:fixed;left:0;right:0;bottom:0;z-index:50;
+  display:flex;align-items:center;justify-content:space-between;
+  gap:10px;padding:10px 16px calc(10px + env(safe-area-inset-bottom));
+  background:linear-gradient(180deg, rgba(10,14,28,.72), rgba(10,14,28,.97) 55%);
+  backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
+  border-top:1px solid var(--line);
+}
+.brand-name{
+  font-weight:700;font-size:15px;letter-spacing:.2px;
+  background:linear-gradient(90deg,#9db4ff,#4fd1c5);
+  -webkit-background-clip:text;background-clip:text;color:transparent;
+  white-space:nowrap;
+}
+.brand-wa{
+  display:inline-flex;align-items:center;gap:7px;
+  text-decoration:none;color:#e9edfa;
+  font-weight:600;font-size:15px;letter-spacing:.3px;
+  padding:6px 12px;border-radius:999px;
+  background:rgba(37,211,102,.13);
+  border:1px solid rgba(37,211,102,.35);
+}
+.brand-wa svg{width:18px;height:18px;fill:#25d366;flex:none}
+
+/* ---------- home ---------- */
+.badge{
+  display:inline-block;font-size:12px;letter-spacing:1.4px;text-transform:uppercase;
+  color:#a9b6dd;border:1px solid var(--line);border-radius:999px;
+  padding:6px 12px;margin-bottom:16px;background:rgba(255,255,255,.03);
+}
+h1{font-size:27px;line-height:1.2;margin:0 0 10px;font-weight:800;letter-spacing:-.4px}
+h1 span{background:linear-gradient(90deg,#9db4ff,#4fd1c5 60%,#f6ad55);-webkit-background-clip:text;background-clip:text;color:transparent}
+.lead{color:var(--muted);margin:0 0 22px;font-size:15.5px}
+.section-label{
+  font-size:12px;letter-spacing:1.6px;text-transform:uppercase;color:#8b97bb;
+  margin:0 0 10px;font-weight:700;
+}
+.tests{display:grid;gap:10px;margin-bottom:16px}
+.tcard{
+  display:flex;align-items:center;gap:14px;width:100%;text-align:left;
+  padding:15px 16px;border-radius:16px;cursor:pointer;
+  background:linear-gradient(135deg, rgba(255,255,255,.055), rgba(255,255,255,.02));
+  border:1px solid var(--line);color:var(--text);
+  font-family:inherit;font-size:16px;
+  transition:transform .12s ease, border-color .12s ease;
+}
+.tcard:active{transform:scale(.985)}
+.tcard .dot{width:10px;height:10px;border-radius:50%;flex:none;box-shadow:0 0 14px currentColor}
+.tcard .tname{font-weight:700}
+.tcard .tmeta{margin-left:auto;color:var(--muted);font-size:13px}
+.allbtn{
+  width:100%;padding:16px;border-radius:16px;border:0;cursor:pointer;
+  font-family:inherit;font-size:16px;font-weight:800;letter-spacing:.2px;
+  color:#0b1020;background:linear-gradient(120deg,#9db4ff,#4fd1c5);
+  box-shadow:0 10px 26px rgba(79,209,197,.22);
+}
+.allbtn:active{transform:scale(.99)}
+
+/* ---------- quiz ---------- */
+.topbar{display:flex;align-items:center;gap:12px;margin-bottom:14px}
+.iconbtn{
+  width:40px;height:40px;flex:none;border-radius:12px;border:1px solid var(--line);
+  background:rgba(255,255,255,.04);color:var(--text);font-size:18px;
+  display:grid;place-items:center;cursor:pointer;font-family:inherit;
+}
+.topinfo{flex:1;min-width:0}
+.toptest{font-size:12px;letter-spacing:1.4px;text-transform:uppercase;color:#8b97bb;font-weight:700}
+.topcount{font-size:13px;color:var(--muted)}
+.bar{height:6px;border-radius:999px;background:rgba(255,255,255,.08);overflow:hidden;margin:10px 0 16px}
+.bar > i{display:block;height:100%;width:0;border-radius:999px;transition:width .25s ease}
+
+.qcard{
+  background:linear-gradient(160deg, var(--panel), var(--panel2));
+  border:1px solid var(--line);border-radius:20px;padding:18px 16px;
+  box-shadow:0 18px 40px rgba(0,0,0,.32);
+  border-top:3px solid var(--accent);
+}
+.qhead{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+.qnum{
+  font-size:12.5px;font-weight:800;letter-spacing:1px;text-transform:uppercase;
+  color:#0b1020;background:var(--accent);padding:4px 10px;border-radius:999px;
+}
+.qtag{font-size:12px;color:var(--muted);letter-spacing:.6px}
+.qtext{margin:0 0 12px;font-size:16.5px;font-weight:600;line-height:1.45}
+pre.code,pre.ocode,pre.outbox{
+  font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;
+  direction:ltr;text-align:left;
+}
+pre.code{
+  margin:0 0 12px;padding:13px 12px;border-radius:13px;overflow-x:auto;
+  background:rgba(0,0,0,.42);border:1px solid rgba(255,255,255,.07);
+  font-size:13px;line-height:1.55;white-space:pre-wrap;word-break:break-word;
+  color:#cfe0ff;
+}
+.outbox-wrap{margin:0 0 12px}
+.outbox-label{font-size:11px;letter-spacing:1.4px;text-transform:uppercase;color:#8b97bb;font-weight:700;margin-bottom:6px}
+pre.outbox{
+  margin:0;padding:12px;border-radius:13px;white-space:pre-wrap;word-break:break-word;
+  background:rgba(79,209,197,.09);border:1px solid rgba(79,209,197,.28);
+  font-size:13.5px;line-height:1.6;color:#bdf3ec;
+}
+.opts{display:grid;gap:9px;margin-top:14px}
+.opt{
+  display:flex;align-items:flex-start;gap:11px;width:100%;text-align:left;
+  padding:13px 13px;border-radius:14px;cursor:pointer;
+  background:rgba(255,255,255,.045);border:1px solid var(--line);
+  color:var(--text);font-family:inherit;font-size:15.5px;line-height:1.45;
+  transition:background .15s ease,border-color .15s ease,transform .1s ease;
+}
+.opt:active{transform:scale(.995)}
+.opt .key{
+  flex:none;width:26px;height:26px;border-radius:8px;display:grid;place-items:center;
+  font-size:12.5px;font-weight:800;background:rgba(255,255,255,.09);color:#cdd7f5;
+  margin-top:1px;
+}
+.opt .otext{flex:1;min-width:0;word-break:break-word}
+.opt pre.ocode{
+  margin:0;white-space:pre-wrap;word-break:break-word;
+  font-size:12.8px;line-height:1.5;color:#cfe0ff;
+}
+.opt.correct{background:var(--okbg);border-color:rgba(47,191,123,.75);box-shadow:0 0 0 1px rgba(47,191,123,.35) inset}
+.opt.correct .key{background:var(--ok);color:#08210f}
+.opt.wrong{background:var(--badbg);border-color:rgba(240,85,91,.75)}
+.opt.wrong .key{background:var(--bad);color:#2a0508}
+.opt.dim{opacity:.45}
+.opt:disabled{cursor:default}
+.feedback{
+  margin-top:14px;padding:12px 14px;border-radius:13px;font-weight:700;font-size:15px;
+  display:none;align-items:center;gap:9px;
+}
+.feedback.show{display:flex}
+.feedback.good{background:var(--okbg);color:#8ff0bd;border:1px solid rgba(47,191,123,.4)}
+.feedback.bad{background:var(--badbg);color:#ffb3b6;border:1px solid rgba(240,85,91,.4)}
+.feedback small{display:block;font-weight:500;font-size:13px;color:var(--muted);margin-top:2px}
+.nextbtn{
+  margin-top:12px;width:100%;padding:14px;border-radius:14px;border:0;cursor:pointer;
+  font-family:inherit;font-size:15.5px;font-weight:800;color:#0b1020;
+  background:linear-gradient(120deg,#9db4ff,#4fd1c5);
+  display:none;
+}
+.nextbtn.show{display:block}
+
+/* ---------- result ---------- */
+.scorecard{
+  background:linear-gradient(160deg,var(--panel),var(--panel2));
+  border:1px solid var(--line);border-radius:20px;padding:24px 18px;text-align:center;
+  box-shadow:0 18px 40px rgba(0,0,0,.32);
+}
+.pct{font-size:52px;font-weight:800;letter-spacing:-2px;line-height:1;
+  background:linear-gradient(120deg,#9db4ff,#4fd1c5);-webkit-background-clip:text;background-clip:text;color:transparent}
+.pctsub{color:var(--muted);font-size:14px;margin-top:8px}
+.msg{font-size:18px;font-weight:700;margin:14px 0 4px}
+.counts{display:flex;gap:10px;justify-content:center;margin-top:16px}
+.chip{padding:9px 14px;border-radius:12px;font-size:13.5px;font-weight:700}
+.chip.ok{background:var(--okbg);color:#8ff0bd;border:1px solid rgba(47,191,123,.35)}
+.chip.bad{background:var(--badbg);color:#ffb3b6;border:1px solid rgba(240,85,91,.35)}
+.review{margin-top:20px}
+.review h2{font-size:13px;letter-spacing:1.5px;text-transform:uppercase;color:#8b97bb;margin:0 0 10px}
+.ritem{
+  background:rgba(255,255,255,.04);border:1px solid var(--line);border-radius:14px;
+  padding:12px 13px;margin-bottom:9px;font-size:14px;
+}
+.ritem .rq{font-weight:700;margin-bottom:6px;color:#dfe6fb}
+.ritem .rline{color:var(--muted);font-size:13px;margin-top:3px;word-break:break-word;white-space:pre-line}
+.ritem .rline b{color:#cdd7f5;font-weight:700}
+.ritem .rline.good b{color:#8ff0bd}
+.row{display:grid;gap:9px;margin-top:16px}
+.ghost{
+  width:100%;padding:14px;border-radius:14px;cursor:pointer;font-family:inherit;
+  font-size:15.5px;font-weight:700;color:var(--text);
+  background:rgba(255,255,255,.05);border:1px solid var(--line);
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- ============ HOME ============ -->
+  <section id="home">
+    <div class="badge">TOFAS &middot; JavaScript Level 1</div>
+    <h1>Interactive <span>Practice Quiz</span></h1>
+    <p class="lead">Tap an answer and it tells you right or wrong, then moves to the next question. 100 questions from the five practice tests.</p>
+    <p class="section-label">Choose a test</p>
+    <div class="tests" id="testList"></div>
+    <button class="allbtn" id="startAll">Start all 100 questions</button>
+  </section>
+
+  <!-- ============ QUIZ ============ -->
+  <section id="quiz" class="hidden">
+    <div class="topbar">
+      <button class="iconbtn" id="backBtn" aria-label="Back">&#8592;</button>
+      <div class="topinfo">
+        <div class="toptest" id="toptest">Test 1</div>
+        <div class="topcount" id="topcount">1 of 20</div>
+      </div>
+    </div>
+    <div class="bar"><i id="barfill"></i></div>
+
+    <div class="qcard" id="qcard">
+      <div class="qhead">
+        <span class="qnum" id="qnum">Q1</span>
+        <span class="qtag" id="qtag">Test 1</span>
+      </div>
+      <p class="qtext" id="qtext"></p>
+      <pre class="code hidden" id="qcode"></pre>
+      <div class="outbox-wrap hidden" id="qoutwrap">
+        <div class="outbox-label">Output</div>
+        <pre class="outbox" id="qout"></pre>
+      </div>
+      <div class="opts" id="opts"></div>
+      <div class="feedback" id="feedback"></div>
+      <button class="nextbtn" id="nextBtn">Next question &rarr;</button>
+    </div>
+  </section>
+
+  <!-- ============ RESULT ============ -->
+  <section id="result" class="hidden">
+    <div class="scorecard">
+      <div class="pct" id="pct">0%</div>
+      <div class="pctsub" id="pctsub"></div>
+      <div class="msg" id="msg"></div>
+      <div class="counts">
+        <span class="chip ok" id="chipOk"></span>
+        <span class="chip bad" id="chipBad"></span>
+      </div>
+    </div>
+    <div class="review" id="reviewWrap">
+      <h2>Review the ones you missed</h2>
+      <div id="reviewList"></div>
+    </div>
+    <div class="row">
+      <button class="allbtn" id="againBtn">Try this again</button>
+      <button class="ghost" id="menuBtn">Back to tests</button>
+    </div>
+  </section>
+
+</div>
+
+
+<footer class="brand">
+  <span class="brand-name">Mr. Adam Salah</span>
+  <a class="brand-wa" href="https://wa.me/201121646281" target="_blank" rel="noopener">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.46 1.32 4.96L2 22l5.25-1.38a9.9 9.9 0 0 0 4.79 1.22h.01c5.46 0 9.9-4.45 9.9-9.91C21.95 6.45 17.5 2 12.04 2Zm5.8 14.1c-.24.68-1.4 1.3-1.94 1.35-.5.05-.98.23-3.36-.7-2.86-1.13-4.66-4.06-4.8-4.25-.14-.19-1.14-1.52-1.14-2.9 0-1.37.72-2.05.98-2.33.26-.28.56-.35.75-.35.19 0 .38 0 .55.01.18.01.41-.07.64.49.24.57.8 1.95.87 2.09.07.14.12.3.02.49-.1.19-.15.3-.29.47-.14.16-.3.36-.43.48-.14.14-.29.29-.12.57.17.28.75 1.24 1.61 2.01 1.1.98 2.03 1.29 2.31 1.43.28.14.44.12.6-.07.17-.19.72-.84.91-1.13.19-.28.38-.23.64-.14.26.1 1.65.78 1.93.92.28.14.47.21.54.33.07.12.07.7-.17 1.38Z"/></svg>
+    <span>01121646281</span>
+  </a>
+</footer>
+
+<script>
+const DATA = [{"name":"Test 1","questions":[{"n":1,"q":"Identify the program that prints the following:","out":"4\n4","opts":[{"c":1,"t":"2 + 2;\n2 * 2;"},{"c":1,"t":"console.log(2 + 2);\nconsole.log(2 / 2);"},{"c":1,"t":"2 + 2;\n2 / 2;"},{"c":1,"t":"console.log(2 + 2);\nconsole.log(2 * 2);"}],"a":3},{"n":2,"q":"Select the output produced when this program runs:","code":"let num = 5;\nlet ans = 0;\n\nnum = ans;\nconsole.log(num);\nans = num + 10;\nconsole.log(ans);","opts":[{"t":"5\n0"},{"t":"5\n5"},{"t":"0\n15"},{"t":"0\n10"}],"a":3},{"n":3,"q":"Identify the program that prints the following:","out":"TOFAS Programming\nLet us do our best.","opts":[{"c":1,"t":"let num = 1;\nlet text1 = \"TOFAS Programming\";\nlet text2 = \"Let us do our best.\";\n\nif (num == 1) {\n    console.log(text1);\n}\nconsole.log(text2);"},{"c":1,"t":"let num = 1;\nlet text1 = \"TOFAS Programming\";\nlet text2 = \"Let us do our best.\";\n\nnum == 1 {\n    text1;\n}\ntext2;"},{"c":1,"t":"let num = 1;\nlet text1 = \"TOFAS Programming\";\nlet text2 = \"Let us do our best.\";\n\nnum == 1 {\n    console.log(text1);\n}\nconsole.log(text2);"},{"c":1,"t":"let num = 1;\nlet text1 = \"TOFAS Programming\";\nlet text2 = \"Let us do our best.\";\n\nif (num == 1) {\n    text1;\n}\ntext2;"}],"a":0},{"n":4,"q":"Identify the program that prints \"300\".","opts":[{"c":1,"t":"let num1 = 10;\nlet num2 = 30;\n\nelse (num2 > num1) {\n    console.log(num1 + num2);\n}"},{"c":1,"t":"let num1 = 10;\nlet num2 = 30;\n\nif (num2 > num1) {\n    console.log(num1 * num2);\n}"},{"c":1,"t":"let num1 = 10;\nlet num2 = 30;\n\nif (num2 > num1) {\n    console.log(num1 + num2);\n}"},{"c":1,"t":"let num1 = 10;\nlet num2 = 30;\n\nelse (num2 > num1) {\n    console.log(num1 * num2);\n}"}],"a":1},{"n":5,"q":"Select the output produced when this program runs:","code":"let time = 15;\n\nif (time < 10) {\n    console.log(\"Good morning.\");\n} else {\n    console.log(\"Hello.\");\n}\ntime = 20;\nconsole.log(time);","opts":[{"t":"15"},{"t":"20"},{"t":"Hello.\n15"},{"t":"Hello.\n20"}],"a":3},{"n":6,"q":"Identify the program that prints \"Good night\".","opts":[{"c":1,"t":"let time = 22;\nlet str = \"Hello.\";\n\nconsole.log (time == 22) {\n    str = \"Good night\";\n}\nconsole.log(str);"},{"c":1,"t":"let time = 22;\nlet str = \"Hello.\";\n\nif (time > 22) {\n    str = \"Good night\";\n}\nconsole.log(str);"},{"c":1,"t":"let time = 22;\nlet str = \"Hello.\";\n\nif (time == 22) {\n    str = \"Good night\";\n}\nconsole.log(str);"},{"c":1,"t":"let time = 22;\nlet str = \"Hello.\";\n\nconsole.log (time > 22) {\n    str = \"Good night\";\n}\nconsole.log(str);"}],"a":2},{"n":7,"q":"Select the output produced when this program runs:","code":"console.log(2 * 3);\nconsole.log(6 + 2);","opts":[{"t":"5\n8"},{"t":"6\n8"},{"t":"5\n4"},{"t":"6\n4"}],"a":1},{"n":8,"q":"Identify the program that prints \"Hello\".","opts":[{"c":1,"t":"let hello \"Hello.\";\n\nconsole.log(hello);"},{"c":1,"t":"let hello = \"Hello.\";\n\nconsole.log(hello);"},{"c":1,"t":"let hello = \"Hello.\";\n\nconsole.log = hello;"},{"c":1,"t":"let hello \"Hello.\";\n\nconsole.log = hello;"}],"a":1},{"n":9,"q":"Select the output produced when this program runs:","code":"let greeting = \"Hello.\";\n\nconsole.log(greeting);\ngreeting = \"Good morning.\";\nconsole.log(greeting);","opts":[{"t":"Hello.\nGood morning."},{"t":"Hello.\nHello."}],"a":0},{"n":10,"q":"Select the output produced when this program runs:","code":"let breakfast = \"bread\";\n\nbreakfast = \"rice meal\";\nconsole.log(breakfast);","opts":[{"t":"bread"},{"t":"breakfast, bread"},{"t":"rice meal, breakfast"},{"t":"rice meal"}],"a":3},{"n":11,"q":"Identify the program that prints the following:","out":"50% discount on products whose price is more than 1000!\nTherefore, the price of this product becomes half the value!","opts":[{"c":1,"t":"let productPrice = 1200;\n\nconsole.log(\"50% discount on products whose price is more than 1000!\");\nif (productPrice > 1000) {\n    console.log(\"Therefore, the price of this product becomes half the value!\");\n}"},{"c":1,"t":"let productPrice = 1200;\n\nconsole.log(\"50% discount on products whose price is more than 1000!\");\nif (productPrice < 1000) {\n    console.log(\"Therefore, the price of this product becomes half the value!\");\n}"},{"c":1,"t":"let productPrice = 1200;\n\nconsole.log(\"50% discount on products whose price is more than 1000!\");\nif {\n    console.log(\"Therefore, the price of this product becomes half the value!\");\n} (productPrice > 1000)"},{"c":1,"t":"let productPrice = 1200;\n\nconsole.log(\"50% discount on products whose price is more than 1000!\");\nif (productPrice < 1000) {\n    console.log(\"Therefore, the price of this product becomes half the value!\");\n} (productPrice < 1000)"}],"a":0},{"n":12,"q":"Identify the program that prints \"2\".","opts":[{"c":1,"t":"if (2 < 5) {\n    console.log(4 / 2);\n}"},{"c":1,"t":"(2 < 5) {\n    console.log(4 / 2);\n}"},{"c":1,"t":"(2 < 5) {\n    console.log(4 * 2);\n}"},{"c":1,"t":"if (2 < 5) {\n    console.log(4 * 2);\n}"}],"a":0},{"n":13,"q":"Identify the program that prints \"There is more orange.\"","opts":[{"c":1,"t":"let appleCount = 5;\nlet orangeCount = 7;\n\nif (appleCount > orangeCount) {\n    console.log(\"There is more apple.\");\n}\nelse {\n    console.log(\"There is more orange.\");\n}"},{"c":1,"t":"let appleCount = 5;\nlet orangeCount = 7;\n\nif (appleCount > orangeCount) {\n    console.log(\"There is more apple.\");\n} else (appleCount < orangeCount) {\n    console.log(\"There is more orange.\");\n}"},{"c":1,"t":"let appleCount = 5;\nlet orangeCount = 7;\n\nif (appleCount > orangeCount) {\n    console.log(\"There is more apple.\");\n}\nif (else) {\n    console.log(\"There is more orange.\");\n}"},{"c":1,"t":"let appleCount = 5;\nlet orangeCount = 7;\n\nif (appleCount > orangeCount) {\n    console.log(\"There is more apple.\");\n} else {\n    console.log(\"There is more orange.\");\n}"}],"a":3},{"n":14,"q":"Identify the program that prints \"We used it all.\"","opts":[{"c":1,"t":"let apple = 200;\nlet num = 5;\nlet money = 1000;\n\nmoney = money - apple * num;\nif (money == 0) {\n    console.log(\"We used it all.\");\n} else {\n    console.log(\"You can still afford it.\");\n}"},{"c":1,"t":"let apple = 200;\nlet num = 5;\nlet money = 1000;\n\nmoney = money - apple + num;\nif (money == 0) {\n    console.log(\"We used it all.\");\n} else {\n    console.log(\"You can still afford it.\");\n}"},{"c":1,"t":"let apple = 200;\nlet num = 5;\nlet money = 1000;\n\nmoney = money - apple * num;\nif (money = 0) {\n    console.log(\"We used it all.\");\n} else {\n    console.log(\"You can still afford it.\");\n}"},{"c":1,"t":"let apple = 200;\nlet num = 5;\nlet money = 1000;\n\nmoney = money - apple + num;\nif (money = 0) {\n    console.log(\"We used it all.\");\n} else {\n    console.log(\"You can still afford it.\");\n}"}],"a":0},{"n":15,"q":"Identify the program that prints the following:","out":"Good morning.\nI will not eat breakfast.\nI will go to school at 9 o'clock.","opts":[{"c":1,"t":"let time = 8;\n\nif (time > 8) {\n    console.log(\"Good morning.\");\n}\nif (time > 7) {\n    console.log(\"I will not eat breakfast.\");\n}\nconsole.log(\"I will eat breakfast.\");\nconsole.log(\"I will go to school at 9 o'clock.\");"},{"c":1,"t":"let time = 8;\n\nif (time > 8) {\n    console.log(\"Good morning.\");\n}\nif (time > 7) {\n    console.log(\"I will not eat breakfast.\");\n} else {\n    console.log(\"I will eat breakfast.\");\n}\nconsole.log(\"I will go to school at 9 o'clock.\");"},{"c":1,"t":"let time = 8;\n\nif (time == 8) {\n    console.log(\"Good morning.\");\n}\nif (time > 7) {\n    console.log(\"I will not eat breakfast.\");\n}\nconsole.log(\"I will eat breakfast.\");\nconsole.log(\"I will go to school at 9 o'clock.\");"},{"c":1,"t":"let time = 8;\n\nif (time == 8) {\n    console.log(\"Good morning.\");\n}\nif (time > 7) {\n    console.log(\"I will not eat breakfast.\");\n} else {\n    console.log(\"I will eat breakfast.\");\n}\nconsole.log(\"I will go to school at 9 o'clock.\");"}],"a":3},{"n":16,"q":"Identify the program that prints \"The apple is heavier.\"","opts":[{"c":1,"t":"let appleWeight = 400;\nlet orangeWeight = 300;\n\nif (appleWeight == orangeWeight) {\n    console.log(\"The apple is heavier.\");\n} else {\n    console.log(\"The orange is heavier.\");\n}"},{"c":1,"t":"appleWeight 400;\norangeWeight 300;\n\nif (appleWeight == orangeWeight) {\n    console.log(\"The apple is heavier.\");\n} else {\n    console.log(\"The orange is heavier.\");\n}"},{"c":1,"t":"let appleWeight = 400;\nlet orangeWeight = 300;\n\nif (appleWeight > orangeWeight) {\n    console.log(\"The apple is heavier.\");\n} else {\n    console.log(\"The orange is heavier.\");\n}"},{"c":1,"t":"appleWeight 400;\norangeWeight 300;\n\nif (appleWeight > orangeWeight) {\n    console.log(\"The apple is heavier.\");\n} else {\n    console.log(\"The orange is heavier.\");\n}"}],"a":2},{"n":17,"q":"Identify the program that prints \"Well done!\"","opts":[{"c":1,"t":"let score = 70;\nlet average = 65;\n\nif (score > average) {\n    console.log(\"I will try harder next time!\");\n} else {\n    console.log(\"Well done!\");\n}"},{"c":1,"t":"let score = 70;\nlet average = 65;\n\nif (score < average) {\n    console.log(\"I will try harder next time!\");\n}\nelse {\n    console.log(\"Well done!\");\n}"},{"c":1,"t":"let score = 70;\nlet average = 65;\n\nif (score > average) {\n    console.log(\"I will try harder next time!\");\n}\nelse {\n    console.log(\"Well done!\");\n}"},{"c":1,"t":"let score = 70;\nlet average = 65;\n\nif (score < average) {\n    console.log(\"I will try harder next time!\");\n} else {\n    console.log(\"Well done!\");\n}"}],"a":3},{"n":18,"q":"Select the output produced when this program runs:","code":"let num1 = 1;\nlet num2 = 5;\nlet ans = 0;\n\nif (num1 > num2) {\n    ans = num1;\n} else if (num1 == num2) {\n    ans = num1 + num2;\n} else {\n    ans = num2;\n}\nconsole.log(ans);","opts":[{"t":"1"},{"t":"0"},{"t":"6"},{"t":"5"}],"a":3},{"n":19,"q":"Identify the program that prints the following:","out":"Police\nCivil Defense / Fire Department","opts":[{"c":1,"t":"let num = 110;\n\nnum = 119;\nif (num == 110) {\n    console.log(\"Police\");\n}\nif (num == 119) {\n    console.log(\"Civil Defense / Fire Department\");\n}"},{"c":1,"t":"let num = 110;\n\nif (num == 110) {\n    console.log(\"Police\");\n}\nnum = 119;\nif (num == 119) {\n    console.log(\"Civil Defense / Fire Department\");\n}"},{"c":1,"t":"let num = 110;\n\nif (num == 119) {\n    console.log(\"Civil Defense / Fire Department\");\n}\nnum = 119;\nif (num == 110) {\n    console.log(\"Police\");\n}"},{"c":1,"t":"let num = 110;\n\nif (num == 110) {\n    console.log(\"Police\");\n}\nnum = 119;\nif (num == 110) {\n    console.log(\"Police\");\n}"}],"a":1},{"n":20,"q":"Identify the program that prints the following:","out":"mountain\nsea","opts":[{"c":1,"t":"let place = \"mountain\";\n\nplace - \"sea\";\nconsole.log(place);\nconsole.log(place);"},{"c":1,"t":"let place = \"mountain\";\n\nconsole.log(place);\nplace - \"sea\";\nconsole.log(place);"},{"c":1,"t":"let place = \"mountain\";\n\nconsole.log(place);\nplace = \"sea\";\nconsole.log(place);"},{"c":1,"t":"let place = \"mountain\";\n\nplace = \"sea\";\nconsole.log(place);\nconsole.log(place);"}],"a":2}]},{"name":"Test 2","questions":[{"n":1,"q":"Identify the program that prints the following:","out":"I bought more apples.\n8","opts":[{"c":1,"t":"let apple = 3;\n\nconsole.log(apple);\nif {\n    apple = apple + 5;\n    console.log(\"I bought more apples.\");\n}"},{"c":1,"t":"let apple = 3;\n\nif {\n    apple = apple + 5;\n    console.log(\"I bought more apples.\");\n}\nconsole.log(apple);"},{"c":1,"t":"let apple = 3;\n\nif (apple < 5) {\n    apple = apple + 5;\n    console.log(\"I bought more apples.\");\n}\nconsole.log(apple);"},{"c":1,"t":"let apple = 3;\n\nconsole.log(apple);\nif (apple < 5) {\n    apple = apple + 5;\n    console.log(\"I bought more apples.\");\n}"}],"a":2},{"n":2,"q":"Identify the program that prints the following:","out":"We don't have enough.\n4","opts":[{"c":1,"t":"let piece = 3;\n\nif (piece == 3) {\n    console.log(\"We have enough.\");\n} else {\n    console.log(\"We don't have enough.\");\n    piece = piece + 1;\n}\nconsole.log(piece);"},{"c":1,"t":"let piece = 3;\n\nconsole.log(piece);\nif (piece == 3) {\n    console.log(\"We have enough.\");\n} else {\n    console.log(\"We don't have enough.\");\n    piece = piece + 1;\n}"},{"c":1,"t":"let piece = 3;\n\nconsole.log(piece);\nif (piece > 3) {\n    console.log(\"We have enough.\");\n} else {\n    console.log(\"We don't have enough.\");\n    piece = piece + 1;\n}"},{"c":1,"t":"let piece = 3;\n\nif (piece > 3) {\n    console.log(\"We have enough.\");\n} else {\n    console.log(\"We don't have enough.\");\n    piece = piece + 1;\n}\nconsole.log(piece);"}],"a":3},{"n":3,"q":"Identify the program that prints the following:","out":"It will rain this afternoon.\nYou should take an umbrella.","opts":[{"c":1,"t":"\"It will rain this afternoon.\";\n\"You should take an umbrella.\";"},{"c":1,"t":"console.log = \"It will rain this afternoon.\";\nconsole.log = \"You should take an umbrella.\";"},{"c":1,"t":"console.log(\"It will rain this afternoon.\");\nconsole.log(\"You should take an umbrella.\");"},{"c":1,"t":"(\"It will rain this afternoon.\");\n(\"You should take an umbrella.\");"}],"a":2},{"n":4,"q":"Identify the program that prints the following:","out":"10\n24","opts":[{"c":1,"t":"let num1 = 6;\nlet num2 = 4;\n\nconsole.log(num1 + num2);\nconsole.log(num1 * num2);"},{"c":1,"t":"let num1 = 6;\nlet num2 = 4;\n\nconsole.log(num1 + num2);\nconsole.log(num1 = num2);"},{"c":1,"t":"let num1 = 6;\nlet num2 = 4;\n\nconsole.log(num1 - num2);\nconsole.log(num1 * num2);"},{"c":1,"t":"let num1 = 6;\nlet num2 = 4;\n\nconsole.log(num1 - num2);\nconsole.log(num1 = num2);"}],"a":0},{"n":5,"q":"Identify the program that prints \"apple\".","opts":[{"c":1,"t":"let apple = \"apple\";\n\nconsole.log(apple);"},{"c":1,"t":"let apple == \"apple\";\n\nconsole.log.apple;"},{"c":1,"t":"let apple = \"apple\";\n\nconsole.log.apple;"},{"c":1,"t":"let apple == \"apple\";\n\nconsole.log(apple);"}],"a":0},{"n":6,"q":"Identify the program that prints \"18\".","opts":[{"c":1,"t":"let num1 = 6;\nlet num2 = 12;\n\nnum1 + num2;\nconsole.log(num1);"},{"c":1,"t":"let num1 = 6;\nlet num2 = 12;\n\nnum1(num1 + num2);\nconsole.log(num1);"},{"c":1,"t":"let num1 = 6;\nlet num2 = 12;\n\nnum1 = num1 + num2\nconsole.log(num1);"},{"c":1,"t":"let num1 = 6;\nlet num2 = 12;\n\nnum1 + num2 = num1\nconsole.log(num1);"}],"a":2},{"n":7,"q":"Identify the program that prints \"800\".","opts":[{"c":1,"t":"let wallet = 1000;\nlet cost = 200;\n\nwallet = wallet - cost;\nconsole.log(wallet);"},{"c":1,"t":"let wallet = 1000;\nlet cost = 200;\n\nwallet = wallet + cost;\nconsole.log(wallet);"},{"c":1,"t":"let wallet = 1000;\nlet cost = 200;\n\nwallet - cost;\nconsole.log(wallet);"},{"c":1,"t":"let wallet = 1000;\nlet cost = 200;\n\nwallet + cost;\nconsole.log(wallet);"}],"a":0},{"n":8,"q":"Identify the program that prints \"It's time to wake up.\"","opts":[{"c":1,"t":"let time = \"7:30\";\nif (time == \"7:30\") {\n    console.log(\"It's time to wake up.\");\n}"},{"c":1,"t":"let time = \"7:30\";\nelse (time == \"7:30\") {\n    console.log(\"It's time to wake up.\");\n}"},{"c":1,"t":"let time = \"7:30\";\ntime == \"7:30\" {\n    console.log(\"It's time to wake up.\");\n}"},{"c":1,"t":"let time = \"7:30\";\nif {\n    console.log(\"It's time to wake up.\");\n}"}],"a":0},{"n":9,"q":"Identify the program that prints \"You are eligible for the discount because the total exceeds 6000.\"","opts":[{"c":1,"t":"let ticketFee = 2500;\nlet people = 4;\nlet total = ticketFee * people;\n\nif (total > 6000) {\n    console.log(\"You are eligible for the discount because the total exceeds 6000.\");\n}"},{"c":1,"t":"let ticketFee = 2500;\nlet people = 4;\nlet total = ticketFee / people;\n\nif (total > 6000) {\n    console.log(\"You are eligible for the discount because the total exceeds 6000.\");\n}"},{"c":1,"t":"let ticketFee = 2500;\nlet people = 4;\nlet total = ticketFee / people;\n\nelse (total > 6000) {\n    console.log(\"You are eligible for the discount because the total exceeds 6000.\");\n}"},{"c":1,"t":"let ticketFee = 2500;\nlet people = 4;\nlet total = ticketFee * people;\n\nelse (total > 6000) {\n    console.log(\"You are eligible for the discount because the total exceeds 6000.\");\n}"}],"a":0},{"n":10,"q":"Identify the program that prints \"Free shipping when buying four items or more.\"","opts":[{"c":1,"t":"let products = 3;\n\nif (products > 3) {\n    console.log(\"Free shipping.\");\n}\nif {\n    console.log(\"Free shipping when buying four items or more.\");\n}"},{"c":1,"t":"let products = 3;\n\nif (products > 3) {\n    console.log(\"Free shipping.\");\n} else {\n    console.log(\"Free shipping when buying four items or more.\");\n}"},{"c":1,"t":"let products 3;\n\nif (products > 3) {\n    console.log(\"Free shipping.\");\n} else {\n    console.log(\"Free shipping when buying four items or more.\");\n}"},{"c":1,"t":"let products 3;\n\nif (products > 3) {\n    console.log(\"Free shipping.\");\n}\nif {\n    console.log(\"Free shipping when buying four items or more.\");\n}"}],"a":1},{"n":11,"q":"Identify the program that prints the following:","out":"We will add more plates because there are not enough.\n10","opts":[{"c":1,"t":"let dishes = 5;\nlet people = 10;\n\nif (dishes > people) {\n    console.log(\"There are enough plates for everyone.\");\n} else {\n    console.log(\"We will add more plates because there are not enough.\");\n    dishes = dishes + 5;\n}\nconsole.log(dishes);"},{"c":1,"t":"let dishes = 5;\nlet people = 10;\n\nif (dishes > people) {\n    console.log(\"There are enough plates for everyone.\");\n} else (dishes < people) {\n    console.log(\"We will add more plates because there are not enough.\");\n    dishes = dishes + 5;\n}\nconsole.log(dishes);"},{"c":1,"t":"let dishes = 5;\nlet people = 10;\n\nif (dishes > people) {\n    console.log(\"There are enough plates for everyone.\");\n} else {\n    console.log(\"We will add more plates because there are not enough.\");\n}\nconsole.log(dishes);"},{"c":1,"t":"let dishes = 5;\nlet people = 10;\n\nif (dishes > people) {\n    console.log(\"There are enough plates for everyone.\");\n} else (dishes < people) {\n    console.log(\"We will add more plates because there are not enough.\");\n}\nconsole.log(dishes);"}],"a":0},{"n":12,"q":"Identify the program that prints \"Win\".","opts":[{"c":1,"t":"let num = 1234;\n\nif (num == 1234) {\n    console.log(\"Win\");\n} else {\n    console.log(\"Loss\");\n}"},{"c":1,"t":"let num = 1234;\n\nif (num == 1234) {\n    \"Win\";\n} else {\n    \"Loss\";\n}"},{"c":1,"t":"let num = 1234;\n\nif (num < 1234) {\n    console.log(\"Win\");\n} else {\n    console.log(\"Loss\");\n}"},{"c":1,"t":"let num = 1234;\n\nif (num < 1234) {\n    \"Win\";\n} else {\n    \"Loss\";\n}"}],"a":0},{"n":13,"q":"Identify the program that prints \"We are the same age.\"","opts":[{"c":1,"t":"let age1 = 21;\nlet age2 = 21;\n\nif (age1 == age2) {\n    console.log(\"We are the same age.\");\n}"},{"c":1,"t":"let age1 = 21;\nlet age2 = 21;\n\nif (age1 < age2) {\n    console.log(\"We are the same age.\");\n}"},{"c":1,"t":"let age1 21;\nlet age2 21;\n\nif (age1 == age2) {\n    console.log(\"We are the same age.\");\n}"},{"c":1,"t":"let age1 21;\nlet age2 21;\n\nif (age1 < age2) {\n    console.log(\"We are the same age.\");\n}"}],"a":0},{"n":14,"q":"Identify the program that prints \"You don't need an umbrella.\"","opts":[{"c":1,"t":"let weather = \"sunny\";\nif (weather == \"rainy\") {\n    console.log(\"You will need an umbrella.\");\n} else {\n    console.log(\"You don't need an umbrella.\");\n}"},{"c":1,"t":"let weather = \"sunny\";\nif (weather == \"rainy\") {\n    console.log(\"You will need an umbrella.\");\n} if {\n    console.log(\"You don't need an umbrella.\");\n}"},{"c":1,"t":"let weather = \"sunny\";\nif (weather = \"rainy\") {\n    console.log(\"You will need an umbrella.\");\n} else {\n    console.log(\"You don't need an umbrella.\");\n}"},{"c":1,"t":"let weather = \"sunny\";\nif (weather = \"rainy\") {\n    console.log(\"You will need an umbrella.\");\n} if {\n    console.log(\"You don't need an umbrella.\");\n}"}],"a":0},{"n":15,"q":"Identify the program that prints \"You have exceeded the maximum speed limit.\"","opts":[{"c":1,"t":"let speed = 60;\nlet limit = 50;\n\nif (speed < limit) {\n    console.log(\"You have exceeded the maximum speed limit.\");\n}"},{"c":1,"t":"let speed = 60;\nlet limit = 50;\n\nif (speed > limit) {\n    console.log(\"You have exceeded the maximum speed limit.\");\n}"},{"c":1,"t":"let speed = 60;\nlet limit = 50;\n\nif (speed > limit) {\n    \"You have exceeded the maximum speed limit.\";\n}"},{"c":1,"t":"let speed = 60;\nlet limit = 50;\n\nif (speed < limit) {\n    \"You have exceeded the maximum speed limit.\";\n}"}],"a":1},{"n":16,"q":"Identify the program that prints \"You can complete the purchase.\"","opts":[{"c":1,"t":"let money = 5000;\nlet price = 4000;\n\nelse (price > money) {\n    console.log(\"You can complete the purchase.\");\n}"},{"c":1,"t":"let money = 5000;\nlet price = 4000;\n\nelse (price < money) {\n    console.log(\"You can complete the purchase.\");\n}"},{"c":1,"t":"let money = 5000;\nlet price = 4000;\n\nif (price < money) {\n    console.log(\"You can complete the purchase.\");\n}"},{"c":1,"t":"let money = 5000;\nlet price = 4000;\n\nif (price > money) {\n    console.log(\"You can complete the purchase.\");\n}"}],"a":2},{"n":17,"q":"Identify the program that prints \"The load is too heavy.\"","opts":[{"c":1,"t":"let weight = 200;\nlet limit = 100;\n\nif (limit > weight) {\n    console.log(\"The load is within the allowed limit.\");\n    else {\n        console.log(\"The load is too heavy.\");\n    }\n}"},{"c":1,"t":"let weight = 200;\nlet limit = 100;\n\nif (limit < weight) {\n    console.log(\"The load is within the allowed limit.\");\n    else {\n        console.log(\"The load is too heavy.\");\n    }\n}"},{"c":1,"t":"let weight = 200;\nlet limit = 100;\n\nif (limit > weight) {\n    console.log(\"The load is within the allowed limit.\");\n} else {\n    console.log(\"The load is too heavy.\");\n}"},{"c":1,"t":"let weight = 200;\nlet limit = 100;\n\nif (limit < weight) {\n    console.log(\"The load is within the allowed limit.\");\n} else {\n    console.log(\"The load is too heavy.\");\n}"}],"a":2},{"n":18,"q":"Identify the program that prints the following:","out":"I am older.\nWe are in the same year.","opts":[{"c":1,"t":"let myBirthYear = 2000;\nlet kenBirthYear = 2010;\nlet makaBirthYear = 2000;\n\nif (myBirthYear > kenBirthYear) {\n    console.log(\"I am older.\");\n}\nif (myBirthYear == makaBirthYear) {\n    console.log(\"We are in the same year.\");\n}"},{"c":1,"t":"let myBirthYear = 2000;\nlet kenBirthYear = 2010;\nlet makaBirthYear = 2000;\n\nif (myBirthYear > kenBirthYear) {\n    console.log(\"I am older.\");\n}\nif (myBirthYear = makaBirthYear) {\n    console.log(\"We are in the same year.\");\n}"},{"c":1,"t":"let myBirthYear = 2000;\nlet kenBirthYear = 2010;\nlet makaBirthYear = 2000;\n\nif (myBirthYear < kenBirthYear) {\n    console.log(\"I am older.\");\n}\nif (myBirthYear == makaBirthYear) {\n    console.log(\"We are in the same year.\");\n}"},{"c":1,"t":"let myBirthYear = 2000;\nlet kenBirthYear = 2010;\nlet makaBirthYear = 2000;\n\nif (myBirthYear < kenBirthYear) {\n    console.log(\"I am older.\");\n}\nif (myBirthYear != makaBirthYear) {\n    console.log(\"We are in the same year.\");\n}"}],"a":2},{"n":19,"q":"Identify the program that prints the following:","out":"Complete the purchase.\n100","opts":[{"c":1,"t":"let bank = 200;\nlet cost = 1000;\n\nbank = bank - cost;\nif (bank < cost) {\n    console.log(\"There isn't enough money.\");\n} else {\n    console.log(\"Complete the purchase.\");\n}\nbank = bank + 900;\nconsole.log(bank);"},{"c":1,"t":"let bank = 200;\nlet cost = 1000;\n\nbank = bank - cost;\nif (bank < cost) {\n    console.log(\"There isn't enough money.\");\n} else {\n    console.log(\"Complete the purchase.\");\n}\nbank = bank - 900;\nconsole.log(bank);"},{"c":1,"t":"let bank = 200;\nlet cost = 1000;\n\nbank = bank + 900;\nif (bank < cost) {\n    console.log(\"There isn't enough money.\");\n} else {\n    console.log(\"Complete the purchase.\");\n}\nbank = bank - cost;\nconsole.log(bank);"},{"c":1,"t":"let bank = 200;\nlet cost = 1000;\n\nbank = bank - 900;\nif (bank < cost) {\n    console.log(\"There isn't enough money.\");\n} else {\n    console.log(\"Complete the purchase.\");\n}\nbank = bank - cost;\nconsole.log(bank);"}],"a":2},{"n":20,"q":"Identify the program that prints \"Good morning.\"","opts":[{"c":1,"t":"let text = \"Good morning.\";\n\nconsole.log(text);"},{"c":1,"t":"let text < \"Good morning.\";\n\nconsole.log(text);"},{"c":1,"t":"let text < \"Good morning.\";"},{"c":1,"t":"console.log(text);\nlet text = \"Good morning.\";"}],"a":0}]},{"name":"Test 3","questions":[{"n":1,"q":"Identify the program that prints the following:","out":"Good morning.\nHello.\nGood evening.","opts":[{"c":1,"t":"let greeting = \"Good evening.\";\n\nconsole.log(greeting);\ngreeting = \"Hello.\";\nconsole.log(greeting);\ngreeting = \"Good morning.\";\nconsole.log(greeting);"},{"c":1,"t":"let greeting = \"Good morning.\";\n\nconsole.log(greeting);\ngreeting = \"Hello.\";\nconsole.log(greeting);\ngreeting = \"Good evening.\";\nconsole.log(greeting);"},{"c":1,"t":"let greeting = \"Good morning.\";\n\nconsole.log(greeting);\ngreeting \"Hello.\";\nconsole.log(greeting);\ngreeting \"Good evening.\";\nconsole.log(greeting);"},{"c":1,"t":"let greeting = \"Good evening.\";\n\nconsole.log(greeting);\ngreeting \"Hello.\";\nconsole.log(greeting);\ngreeting \"Good morning.\";\nconsole.log(greeting);"}],"a":1},{"n":2,"q":"Identify the program that prints the following:","out":"You get a 500 discount because your total purchase exceeds 2500.\nAmount paid:\n2000","opts":[{"c":1,"t":"let price = 2500;\nlet discount = 500;\n\nif (price >= 2500) {\n    console.log(\"You get a 500 discount because your total purchase exceeds 2500.\");\n    price = price - discount;\n}\nconsole.log(\"Amount paid:\");\nconsole.log(price);"},{"c":1,"t":"let price = 2500;\nlet discount = 500;\n\nprice >= 2500 {\n    console.log(\"You get a 500 discount because your total purchase exceeds 2500.\");\n    price = price - discount;\n}\nconsole.log(\"Amount paid:\");\nconsole.log(price);"},{"c":1,"t":"let price = 2500;\nlet discount = 500;\n\nprice = price - discount;\nif (price >= 2500) {\n    console.log(\"You get a 500 discount because your total purchase exceeds 2500.\");\n}\nconsole.log(\"Amount paid:\");\nconsole.log(price);"},{"c":1,"t":"let price = 2500;\nlet discount = 500;\n\nprice = price + discount;\nif (price >= 2500) {\n    console.log(\"You get a 500 discount because your total purchase exceeds 2500.\");\n}\nconsole.log(\"Amount paid:\");\nconsole.log(price);"}],"a":0},{"n":3,"q":"Identify the program that prints the following:","out":"Glad to meet you, I am Ken.\nI look forward to working with you.","opts":[{"c":1,"t":"\"Glad to meet you, I am Ken.\";\n\"I look forward to working with you.\";"},{"c":1,"t":";console.log(\"Glad to meet you, I am Ken.\"\n;console.log(\"I look forward to working with you.\")"},{"c":1,"t":"console.log(\"Glad to meet you, I am Ken.\");\nconsole.log(\"I look forward to working with you.\");"}],"a":2},{"n":4,"q":"Select the output produced when this program runs:","code":"console.log(\"Let's have fun.\");\nconsole.log(10 * 5);","opts":[{"t":"Let's have fun.\n2"},{"t":"Let's have fun.\n50"},{"t":"Let's have fun.\n5"},{"t":"Let's have fun.\n15"}],"a":1},{"n":5,"q":"Identify the program that prints \"September\".","opts":[{"c":1,"t":"let month = \"September\";\n\nconsole.log(month);"},{"c":1,"t":"let month \"September\";\n\nconsole.log(month);"},{"c":1,"t":"let month > \"September\";\nconsole.log(month);"}],"a":0},{"n":6,"q":"Identify the program that prints \"Summer is still hot and intense.\"","opts":[{"c":1,"t":"let month = \"September\";\n\nif {\n    console.log(\"Summer is still hot and intense.\");\n}"},{"c":1,"t":"let month > \"September\";\nif {\n    console.log(\"Summer is still hot and intense.\");\n}"},{"c":1,"t":"let month = \"September\";\n\nif (month == \"September\") {\n    console.log(\"Summer is still hot and intense.\");\n}"},{"c":1,"t":"let month > \"September\";\nif (month == \"September\") {\n    console.log(\"Summer is still hot and intense.\");\n}"}],"a":2},{"n":7,"q":"Identify the program that prints \"Tonight's dinner is my favourite food.\"","opts":[{"c":1,"t":"let favouriteFood = \"rice with okra\";\nlet todayDinner = \"rice with okra\";\n\nif (favouriteFood - todayDinner) {\n    console.log(\"Tonight's dinner is my favourite food.\");\n}"},{"c":1,"t":"let favouriteFood = \"rice with okra\";\nlet todayDinner = \"rice with okra\";\n\nif (favouriteFood == todayDinner) {\n    console.log(\"Tonight's dinner is my favourite food.\");\n}"},{"c":1,"t":"let favouriteFood = \"rice with okra\";\nlet todayDinner = \"rice with okra\";\n\nif (favouriteFood < todayDinner) {\n    console.log(\"Tonight's dinner is my favourite food.\");\n}"}],"a":1},{"n":8,"q":"Identify the program that prints \"You have arrived at the school.\"","opts":[{"c":1,"t":"let destination = \"school\";\n\nif (destination == \"Al-Hafla Park\") {\n    console.log(\"You have arrived at Al-Hafla Park.\");\n} else if (destination == \"school\") {\n    console.log(\"You have arrived at the school.\");\n} else {\n    console.log(\"I don't know the destination.\");\n}"},{"c":1,"t":"let destination = \"school\";\n\nif (destination == \"Al-Hafla Park\") {\n    console.log(\"You have arrived at Al-Hafla Park.\");\n} else (destination == \"school\") {\n    console.log(\"You have arrived at the school.\");\n} else {\n    console.log(\"I don't know the destination.\");\n}"},{"c":1,"t":"let destination = \"school\";\n\nif (destination == \"Al-Hafla Park\") {\n    console.log(\"You have arrived at Al-Hafla Park.\");\n} else if (destination = \"school\") {\n    console.log(\"You have arrived at the school.\");\n} else {\n    console.log(\"I don't know the destination.\");\n}"},{"c":1,"t":"let destination = \"school\";\n\nif (destination == \"Al-Hafla Park\") {\n    console.log(\"You have arrived at Al-Hafla Park.\");\n} else (destination = \"school\") {\n    console.log(\"You have arrived at the school.\");\n} else {\n    console.log(\"I don't know the destination.\");\n}"}],"a":0},{"n":9,"q":"Identify the program that prints \"I will eat a light meal.\"","opts":[{"c":1,"t":"let action = \"studying\";\nlet timeZone = 16;\n\nif (timeZone < 15) {\n    action = \"I will eat a light meal.\";\n}\nconsole.log(action);"},{"c":1,"t":"let action = \"studying\";\nlet timeZone = 16;\n\nif (timeZone > 15) {\n    action(\"I will eat a light meal.\");\n}\nconsole.log(action);"},{"c":1,"t":"let action = \"studying\";\nlet timeZone = 16;\n\nif (timeZone > 15) {\n    action = \"I will eat a light meal.\";\n}\nconsole.log(action);"},{"c":1,"t":"let action = \"studying\";\nlet timeZone = 16;\n\nif (timeZone < 15) {\n    action(\"I will eat a light meal.\");\n}\nconsole.log(action);"}],"a":2},{"n":10,"q":"Identify the program that produces the following:","out":"It is a number that does not equal 7 or 9\nIt is a number greater than 10","opts":[{"c":1,"t":"let num = 15;\n\nif (num == 7) {\n    console.log(\"It is the number 7\");\n} else (num == 9) {\n    console.log(\"It is the number 9\");\n} else {\n    console.log(\"It is a number that does not equal 7 or 9\");\n}\nif (num > 10) {\n    console.log(\"It is a number greater than 10\");\n}"},{"c":1,"t":"let num = 15;\n\nif (num == 7) {\n    console.log(\"It is the number 7\");\n} else if (num == 9) {\n    console.log(\"It is the number 9\");\n} else {\n    console.log(\"It is a number that does not equal 7 or 9\");\n}\nif (num > 10) {\n    console.log(\"It is a number greater than 10\");\n}"},{"c":1,"t":"let num = 15;\n\nif (num == 7) {\n    console.log(\"It is the number 7\");\n} else (num == 9) {\n    console.log(\"It is the number 9\");\n} else {\n    console.log(\"It is a number that does not equal 7 or 9\");\n}\nif (num < 10) {\n    console.log(\"It is a number greater than 10\");\n}"},{"c":1,"t":"let num = 15;\n\nif (num == 7) {\n    console.log(\"It is the number 7\");\n} else if (num == 9) {\n    console.log(\"It is the number 9\");\n} else {\n    console.log(\"It is a number that does not equal 7 or 9\");\n}\nif (num < 10) {\n    console.log(\"It is a number greater than 10\");\n}"}],"a":1},{"n":11,"q":"Identify the program that produces the following:","out":"Let's eat.\nThank you for the meal.","opts":[{"c":1,"t":"let greeting = \"Let's eat.\";\n\nconsole.log(greeting);\ngreeting(\"Thank you for the meal.\");\nconsole.log(greeting);"},{"c":1,"t":"let greeting = \"Let's eat.\";\n\ngreeting(\"Thank you for the meal.\");\nconsole.log(greeting);\nconsole.log(greeting);"},{"c":1,"t":"let greeting = \"Let's eat.\";\n\ngreeting = \"Thank you for the meal.\";\nconsole.log(greeting);\nconsole.log(greeting);"},{"c":1,"t":"let greeting = \"Let's eat.\";\n\nconsole.log(greeting);\ngreeting = \"Thank you for the meal.\";\nconsole.log(greeting);"}],"a":3},{"n":12,"q":"Identify the program that prints \"You weigh 60 kg or more.\"","opts":[{"c":1,"t":"if (weight >= 60) {\n    console.log(\"You weigh 60 kg or more.\");\n} else {\n    console.log(\"You weigh less than 60 kg.\");\n}\n\nlet weight = 40;"},{"c":1,"t":"let weight = 40;\n\nif (weight >= 60) {\n    console.log(\"You weigh 60 kg or more.\");\n} else {\n    console.log(\"You weigh less than 60 kg.\");\n}"},{"c":1,"t":"let weight = 40;\n\nif {\n    console.log(\"You weigh 60 kg or more.\");\n} if {\n    console.log(\"You weigh less than 60 kg.\");\n}"},{"c":1,"t":"if (weight >= 60) {\n    console.log(\"You weigh 60 kg or more.\");\n} if {\n    console.log(\"You weigh less than 60 kg.\");\n}\nlet weight = 40;"}],"a":1},{"n":13,"q":"Identify the program that prints \"Football\"","opts":[{"c":1,"t":"let sport \"Football\";\n\nsport;"},{"c":1,"t":"let sport = \"Football\";\n\nconsole.log(sport);"},{"c":1,"t":"let sport \"Football\";\n\nconsole.log(sport);"},{"c":1,"t":"let sport = \"Football\";\n\nsport;"}],"a":1},{"n":14,"q":"Identify the program that prints \"Battery is low.\"","opts":[{"c":1,"t":"let batteryResidual = 20;\n\nif (batteryResidual < 10) {\n    console.log(\"Battery is low.\");\n} else (batteryResidual < 30) {\n    console.log(\"Battery is medium.\");\n} else {\n    console.log(\"Battery level is good.\");\n}"},{"c":1,"t":"let batteryResidual = 20;\n\nif (batteryResidual < 10) {\n    console.log(\"Battery is low.\");\n} else if (batteryResidual < 30) {\n    console.log(\"Battery is medium.\");\n} else {\n    console.log(\"Battery level is good.\");\n}"}],"a":1},{"n":15,"q":"Identify the program that prints \"You are on the regular plan.\"","opts":[{"c":1,"t":"let plan = \"B\";\n\nif (plan == \"A\") {\n    console.log(\"You are on the emergency plan.\");\n} else if (plan == \"B\") {\n    console.log(\"You are on the regular plan.\");\n} else {\n    console.log(\"You are on the light plan.\");\n}"},{"c":1,"t":"let plan \"B\";\n\nif (plan == \"A\") {\n    console.log(\"You are on the emergency plan.\");\n} (plan == \"B\") {\n    console.log(\"You are on the regular plan.\");\n} else {\n    console.log(\"You are on the light plan.\");\n}"},{"c":1,"t":"let plan = \"B\";\n\nif (plan == \"A\") {\n    console.log(\"You are on the emergency plan.\");\n} (plan == \"B\") {\n    console.log(\"You are on the regular plan.\");\n} else {\n    console.log(\"You are on the light plan.\");\n}"},{"c":1,"t":"let plan = \"B\";\n\nif (plan == \"A\") {\n    console.log(\"You are on the emergency plan.\");\n} else if (plan != \"B\") {\n    console.log(\"You are on the regular plan.\");\n} else {\n    console.log(\"You are on the light plan.\");\n}"}],"a":3},{"n":16,"q":"Identify the program that produces the following:","out":"The white team.\nGroup B.","opts":[{"c":1,"t":"let group = \"white\";\nlet num = 15;\n\nif (group == \"white\") {\n    console.log(\"The white team.\");\n} else {\n    console.log(\"The red team.\");\n}\nif (num < 10) {\n    console.log(\"Group A.\");\n} else (num < 20) {\n    console.log(\"Group B.\");\n} else {\n    console.log(\"Group C.\");\n}"},{"c":1,"t":"let group = \"white\";\nlet num = 15;\n\nif (group == \"white\") {\n    console.log(\"The white team.\");\n}\nconsole.log(\"The red team.\");\nif (num < 10) {\n    console.log(\"Group A.\");\n} else (num < 20) {\n    console.log(\"Group B.\");\n} else {\n    console.log(\"Group C.\");\n}"},{"c":1,"t":"let group = \"white\";\nlet num = 15;\n\nif (group == \"white\") {\n    console.log(\"The white team.\");\n} else {\n    console.log(\"The red team.\");\n}\nif (num < 10) {\n    console.log(\"Group A.\");\n} else if (num < 20) {\n    console.log(\"Group B.\");\n} else {\n    console.log(\"Group C.\");\n}"},{"c":1,"t":"let group = \"white\";\nlet num = 15;\n\nif (group == \"white\") {\n    console.log(\"The white team.\");\n}\nconsole.log(\"The red team.\");\nif (num < 10) {\n    console.log(\"Group A.\");\n} else if (num < 20) {\n    console.log(\"Group B.\");\n} else {\n    console.log(\"Group C.\");\n}"}],"a":2},{"n":17,"q":"Identify the program that prints \"Unlock.\"","opts":[{"c":1,"t":"let password = \"123456\";\n\nif (password \"123456\") {\n    console.log(\"Unlock.\");\n} if {\n    console.log(\"Incorrect password.\");\n}"},{"c":1,"t":"let password = \"123456\";\n\nif (password \"123456\") {\n    console.log(\"Unlock.\");\n} else {\n    console.log(\"Incorrect password.\");\n}"},{"c":1,"t":"let password = \"123456\";\n\nif (password == \"123456\") {\n    console.log(\"Unlock.\");\n} else {\n    console.log(\"Incorrect password.\");\n}"},{"c":1,"t":"let password = \"123456\";\n\nif (password == \"123456\") {\n    console.log(\"Unlock.\");\n} if {\n    console.log(\"Incorrect password.\");\n}"}],"a":2},{"n":18,"q":"Identify the program that prints \"My test score was less than the class average.\"","opts":[{"c":1,"t":"let myTestScore = 70;\nlet classAverage = 80;\n\nif (myTestScore > classAverage) {\n    console.log(\"My test score was less than the class average.\");\n} else {\n    console.log(\"My test score was higher than the class average.\");\n}"},{"c":1,"t":"let myTestScore = 70;\nlet classAverage = 80;\n\nif (myTestScore < classAverage) {\n    console.log(\"My test score was less than the class average.\");\n} else {\n    console.log(\"My test score was higher than the class average.\");\n}"},{"c":1,"t":"let myTestScore = 70;\nlet classAverage = 80;\n\nelse (myTestScore > classAverage) {\n    console.log(\"My test score was less than the class average.\");\n} else {\n    console.log(\"My test score was higher than the class average.\");\n}"},{"c":1,"t":"let myTestScore = 70;\nlet classAverage = 80;\n\nelse (myTestScore < classAverage) {\n    console.log(\"My test score was less than the class average.\");\n} else {\n    console.log(\"My test score was higher than the class average.\");\n}"}],"a":1},{"n":19,"q":"Identify the program that produces the following:","out":"I will buy.\nThis is the amount of money you have.\n2000","opts":[{"c":1,"t":"let price = 3000;\nlet wallet = 5000;\n\nif (price < wallet) {\n    console.log(\"I will buy.\");\n    wallet = wallet - price;\n}\nif (wallet == 0) {\n    console.log(\"You don't have enough money.\");\n} else {\n    console.log(\"This is the amount of money you have.\");\n    console.log(wallet);\n}"},{"c":1,"t":"let price = 3000;\nlet wallet = 5000;\n\nif (price > wallet) {\n    console.log(\"I will buy.\");\n    wallet = wallet - price;\n}\nif (wallet == 0) {\n    console.log(\"You don't have enough money.\");\n} else {\n    console.log(\"This is the amount of money you have.\");\n    console.log(wallet);\n}"},{"c":1,"t":"let price = 3000;\nlet wallet = 5000;\n\nif (price == wallet) {\n    console.log(\"I will buy.\");\n    wallet = wallet - price;\n}\nif (wallet == 0) {\n    console.log(\"You don't have enough money.\");\n} else {\n    console.log(\"This is the amount of money you have.\");\n    console.log(wallet);\n}"},{"c":1,"t":"let price = 3000;\nlet wallet = 5000;\n\nif (price < wallet) {\n    console.log(\"I will buy.\");\n    wallet = wallet - price + 1000;\n}\nif (wallet == 0) {\n    console.log(\"You don't have enough money.\");\n} else {\n    console.log(\"This is the amount of money you have.\");\n    console.log(wallet);\n}"}],"a":0},{"n":20,"q":"Identify the program that prints \"It's a hot day.\"","opts":[{"c":1,"t":"\"It's a hot day.\";"},{"c":1,"t":"console.log(\"It's a hot day.\");"}],"a":1}]},{"name":"Test 4","questions":[{"n":1,"q":"Select the result that will be output when this program runs:","code":"let num1 = 100;\nlet num2 = 50;\n\nconsole.log(num1 - num2);","opts":[{"t":"150"},{"t":"50"},{"t":"5000"},{"t":"2"}],"a":1},{"n":2,"q":"Identify the program that produces the following:","out":"Self-study has started.\nThis is the time period you studied.\n3","opts":[{"c":1,"t":"let studyHour = 0;\n\nconsole.log(\"Self-study has started.\");\nstudyHour - studyHour + 3;\nconsole.log(\"This is the time period you studied.\");\nconsole.log(studyHour);"},{"c":1,"t":"let studyHour = 0;\n\nconsole.log(\"Self-study has started.\");\nstudyHour = studyHour + 3;\nconsole.log(\"This is the time period you studied.\");\nconsole.log(studyHour);"}],"a":1},{"n":3,"q":"Identify the program that prints \"I am available.\"","opts":[{"c":1,"t":"let schedule - \"o\";\n\nif (schedule == \"o\") {\n    console.log(\"I am available.\");\n} else if (schedule == \"Δ\") {\n    console.log(\"I'm not sure about my schedule yet.\");\n} else if (schedule == \"x\") {\n    console.log(\"I am not available.\");\n}"},{"c":1,"t":"let schedule - \"o\";\n\nelse (schedule == \"o\") {\n    console.log(\"I am available.\");\n} else if (schedule == \"Δ\") {\n    console.log(\"I'm not sure about my schedule yet.\");\n} else if (schedule == \"x\") {\n    console.log(\"I am not available.\");\n}"},{"c":1,"t":"let schedule = \"o\";\n\nelse (schedule == \"o\") {\n    console.log(\"I am available.\");\n} else if (schedule == \"Δ\") {\n    console.log(\"I'm not sure about my schedule yet.\");\n} else if (schedule == \"x\") {\n    console.log(\"I am not available.\");\n}"},{"c":1,"t":"let schedule = \"o\";\n\nif (schedule == \"o\") {\n    console.log(\"I am available.\");\n} else if (schedule == \"Δ\") {\n    console.log(\"I'm not sure about my schedule yet.\");\n} else if (schedule == \"x\") {\n    console.log(\"I am not available.\");\n}"}],"a":3},{"n":4,"q":"Identify the program that prints \"No need to worry about the rain.\"","opts":[{"c":1,"t":"let precipitationProbability = 0;\n\nif (precipitationProbability > 60) {\n    console.log(\"Please take an umbrella with you.\");\n} else (precipitationProbability > 30) {\n    console.log(\"It is better to take an umbrella.\");\n} else {\n    console.log(\"No need to worry about the rain.\");\n}"},{"c":1,"t":"let precipitationProbability = 0;\n\nif (precipitationProbability > 60) {\n    console.log(\"Please take an umbrella with you.\");\n} else if (precipitationProbability > 30) {\n    console.log(\"It is better to take an umbrella.\");\n} else {\n    console.log(\"No need to worry about the rain.\");\n}"}],"a":1},{"n":5,"q":"Identify the program that prints \"Outside working hours.\"","opts":[{"c":1,"t":"let time = 10;\n\ntime = 23;\nif (time < 9) {\n    console.log(\"Outside working hours.\");\n} else if (time > 21) {\n    console.log(\"Outside working hours.\");\n} else {\n    console.log(\"During working hours.\");\n}"},{"c":1,"t":"let time = 10;\n\ntime = 23;\nif (time < 9) {\n    console.log(\"Outside working hours.\");\n} else (time > 21) {\n    console.log(\"Outside working hours.\");\n} else {\n    console.log(\"During working hours.\");\n}"},{"c":1,"t":"let time = 10;\n\ntime <= 23;\nif (time < 9) {\n    console.log(\"Outside working hours.\");\n} else if (time > 21) {\n    console.log(\"Outside working hours.\");\n} else {\n    console.log(\"During working hours.\");\n}"},{"c":1,"t":"let time = 10;\n\ntime <= 23;\nif (time < 9) {\n    console.log(\"Outside working hours.\");\n} else (time > 21) {\n    console.log(\"Outside working hours.\");\n} else {\n    console.log(\"During working hours.\");\n}"}],"a":0},{"n":6,"q":"Identify the program that prints \"I am outside.\"","opts":[{"c":1,"t":"let myLocation = \"school\";\n\nif (myLocation == \"home\") {\n    console.log(\"I am at home.\");\n} if {\n    console.log(\"I am outside.\");\n}"},{"c":1,"t":"let myLocation = \"school\";\n\nif (myLocation < \"home\") {\n    console.log(\"I am at home.\");\n} if {\n    console.log(\"I am outside.\");\n}"},{"c":1,"t":"let myLocation = \"school\";\n\nif (myLocation < \"home\") {\n    console.log(\"I am at home.\");\n} else {\n    console.log(\"I am outside.\");\n}"},{"c":1,"t":"let myLocation = \"school\";\n\nif (myLocation == \"home\") {\n    console.log(\"I am at home.\");\n} else {\n    console.log(\"I am outside.\");\n}"}],"a":3},{"n":7,"q":"Identify the program that prints \"The success rate in this test is less than 50%\"","opts":[{"c":1,"t":"let passedNum = 40;\nlet failedNum = 3;\n\nif (passedNum == failedNum) {\n    console.log(\"The success rate in this test is exactly 50%.\");\n} else (passedNum > failedNum) {\n    console.log(\"The success rate in this test is less than 50%.\");\n} else {\n    console.log(\"The success rate in this test is more than 50%.\");\n}"},{"c":1,"t":"let passedNum = 40;\nlet failedNum = 3;\n\nif (passedNum == failedNum) {\n    console.log(\"The success rate in this test is exactly 50%.\");\n} else if (passedNum > failedNum) {\n    console.log(\"The success rate in this test is less than 50%.\");\n} else {\n    console.log(\"The success rate in this test is more than 50%.\");\n}"},{"c":1,"t":"let passedNum = 40;\nlet failedNum = 3;\n\nif (passedNum == failedNum) {\n    console.log(\"The success rate in this test is exactly 50%.\");\n} else if (passedNum < failedNum) {\n    console.log(\"The success rate in this test is less than 50%.\");\n} else {\n    console.log(\"The success rate in this test is more than 50%.\");\n}"},{"c":1,"t":"let passedNum = 40;\nlet failedNum = 3;\n\nif (passedNum == failedNum) {\n    console.log(\"The success rate in this test is exactly 50%.\");\n} else (passedNum < failedNum) {\n    console.log(\"The success rate in this test is less than 50%.\");\n} else {\n    console.log(\"The success rate in this test is more than 50%.\");\n}"}],"a":1},{"n":8,"q":"Identify the program that produces the following:","out":"Rain\nCloudy","opts":[{"c":1,"t":"let weather = \"Rain\";\n\nconsole.log(weather);\nweather = \"Cloudy\";\nconsole.log(weather);"},{"c":1,"t":"let weather = \"Rain\";\n\nweather = \"Cloudy\";\nconsole.log(weather);\nconsole.log(weather);"},{"c":1,"t":"let weather = \"Rain\";\n\nconsole.log(weather);\nconsole.log(weather);\nweather = \"Cloudy\";"}],"a":0},{"n":9,"q":"Identify the program that prints \"Open\"","opts":[{"c":1,"t":"let time = 6;\n\ntime = time + 5;\nif (time < 7) {\n    console.log(\"Preparing\");\n} else if (time > 20) {\n    console.log(\"Preparing\");\n} else if {\n    console.log(\"Open\");\n}"},{"c":1,"t":"let time = 6;\n\nif (time < 7) {\n    console.log(\"Preparing\");\n} else if (time > 20) {\n    console.log(\"Preparing\");\n} else if {\n    console.log(\"Open\");\n}\ntime = time + 5;"},{"c":1,"t":"let time = 6;\n\nif (time < 7) {\n    console.log(\"Preparing\");\n} else if (time > 20) {\n    console.log(\"Preparing\");\n} else {\n    console.log(\"Open\");\n}\ntime = time + 5;"},{"c":1,"t":"let time = 6;\n\ntime = time + 5;\nif (time < 7) {\n    console.log(\"Preparing\");\n} else if (time > 20) {\n    console.log(\"Preparing\");\n} else {\n    console.log(\"Open\");\n}"}],"a":3},{"n":10,"q":"Identify the program that produces the following:","out":"Good morning.","opts":[{"c":1,"t":"console.log(\"Good morning.\");"},{"c":1,"t":"\"Good morning.\";();"},{"c":1,"t":"\"Good morning.\";"}],"a":0},{"n":11,"q":"Select the result that will be output when this program runs:","code":"let num1 = 10;\nlet num2 = 2;\n\nconsole.log(num1 * num2);\nconsole.log(num1 + num2);","opts":[{"t":"5\n12"},{"t":"20\n8"},{"t":"5\n8"},{"t":"20\n12"}],"a":3},{"n":12,"q":"Identify the program that produces the following:","out":"Cat","opts":[{"c":1,"t":"let animal \"Cat\";\n\nconsole.log(animal);"},{"c":1,"t":"let animal / \"Cat\";\n\nconsole.log(animal);"},{"c":1,"t":"let animal = \"Cat\";\n\nconsole.log(animal);"},{"c":1,"t":"let animal + \"Cat\";\n\nconsole.log(animal);"}],"a":2},{"n":13,"q":"Identify the program that produces the following:","out":"Start of the answer.\nEnd of the answer.","opts":[{"c":1,"t":"let message = \"Start of the answer.\";\n\nconsole.log(message);\nmessage < \"End of the answer.\";\nconsole.log(message);"},{"c":1,"t":"let message = \"Start of the answer.\";\n\nconsole.log(message);\nmessage = \"End of the answer.\";\nconsole.log(message);"},{"c":1,"t":"let message = \"Start of the answer.\";\n\nconsole.log(message);\nmessage(\"End of the answer.\");\nconsole.log(message);"}],"a":1},{"n":14,"q":"Identify the program that prints \"Insufficient quantity.\"","opts":[{"c":1,"t":"let requiredAmount = 300;\nlet milkAmount = 200;\n\nelse (requiredAmount > milkAmount) {\n    console.log(\"Insufficient quantity.\");\n}"},{"c":1,"t":"let requiredAmount = 300;\nlet milkAmount = 200;\n\nelse if (requiredAmount > milkAmount) {\n    console.log(\"Insufficient quantity.\");\n}"},{"c":1,"t":"let requiredAmount = 300;\nlet milkAmount = 200;\n\nif (requiredAmount > milkAmount) {\n    console.log(\"Insufficient quantity.\");\n}"}],"a":2},{"n":15,"q":"Identify the program that produces the following:","out":"Cannot answer during the call.","opts":[{"c":1,"t":"let state = \"I am on a call right now.\";\nif (state == \"Available\") {\n    console.log(\"The call has started.\");\n} else (state == \"I am on a call right now.\") {\n    console.log(\"Cannot answer during the call.\");\n}"},{"c":1,"t":"let state = \"I am on a call right now.\";\n\nif (state == \"Available\") {\n    console.log(\"The call has started.\");\n} else {\n    console.log(\"Cannot answer during the call.\");\n}"},{"c":1,"t":"let state = \"I am on a call right now.\";\n\nif (state == \"Available\") {\n    console.log(\"The call has started.\");\n} if {\n    console.log(\"Cannot answer during the call.\");\n}"}],"a":1},{"n":16,"q":"Identify the program that prints \"Turn on the heater.\"","opts":[{"c":1,"t":"let roomTemperature = 5;\n\nif (roomTemperature > 30) {\n    console.log(\"Turn on the air conditioner.\");\n} else (roomTemperature < 10) {\n    console.log(\"Turn on the heater.\");\n} else {\n    console.log(\"The temperature is moderate.\");\n}"},{"c":1,"t":"let roomTemperature = 5;\n\nif (roomTemperature > 30) {\n    console.log(\"Turn on the air conditioner.\");\n} else if (roomTemperature < 10) {\n    console.log(\"Turn on the heater.\");\n} else {\n    console.log(\"The temperature is moderate.\");\n}"}],"a":1},{"n":17,"q":"Select the result that will be output when this program runs. If nothing is output, the result is \"There is no output\".","code":"let participantNum = 20;\nlet totalPeople = 20;\n\nif (participantNum == totalPeople) {\n    console.log(\"Everyone has been confirmed.\");\n}","opts":[{"t":"There is no output"},{"t":"Everyone has been confirmed."}],"a":1},{"n":18,"q":"Identify the program that produces the following:","out":"Fully charged.","opts":[{"c":1,"t":"let battery = 100;\n\nif (battery == 100) {\n    console.log(\"Fully charged.\");\n}"},{"c":1,"t":"let battery = 100;\n\nif (battery < 100) {\n    console.log(\"Fully charged.\");\n}"},{"c":1,"t":"let battery 100;\n\nif (battery < 100) {\n    console.log(\"Fully charged.\");\n}"},{"c":1,"t":"let battery 100;\n\nif (battery == 100) {\n    console.log(\"Fully charged.\");\n}"}],"a":0},{"n":19,"q":"Identify the program that produces the following:","out":"This is your height.\n185\nYour height is above average for your age.","opts":[{"c":1,"t":"let height = 185;\n\nconsole.log(\"This is your height.\");\nconsole.log(height);\nif (height == 180) {\n    console.log(\"Your height is above average for your age.\");\n}"},{"c":1,"t":"let height = 185;\n\nconsole.log(\"This is your height.\");\nconsole.log(height);\nif (height > 180) {\n    console.log(\"Your height is above average for your age.\");\n}"},{"c":1,"t":"let height = 185;\n\nconsole.log(\"This is your height.\");\nconsole.log(height);\nif (height < 180) {\n    console.log(\"Your height is above average for your age.\");\n}"}],"a":1},{"n":20,"q":"Identify the program that produces the following:","out":"Open","opts":[{"c":1,"t":"let time 12;\n\nif (time > 10) {\n    console.log(\"Preparing\");\n} else {\n    console.log(\"Open\");\n}"},{"c":1,"t":"let time = 12;\n\nif (time < 10) {\n    console.log(\"Preparing\");\n} else {\n    console.log(\"Open\");\n}"},{"c":1,"t":"let time = 12;\n\nif (time > 10) {\n    console.log(\"Preparing\");\n} else {\n    console.log(\"Open\");\n}"},{"c":1,"t":"let time 12;\nif (time < 10) {\n    console.log(\"Preparing\");\n} else {\n    console.log(\"Open\");\n}"}],"a":1}]},{"name":"Test 5","questions":[{"n":1,"q":"Identify the program that produces the following:","out":"120 riyals\nDiscount applied.\n90 riyals","opts":[{"c":1,"t":"let breadPrice = \"120 riyals\";\n\nbreadPrice = \"90 riyals\";\nconsole.log(breadPrice);\nconsole.log(\"Discount applied.\");\nconsole.log(breadPrice);"},{"c":1,"t":"console.log(breadPrice);\nconsole.log(\"Discount applied.\");\nbreadPrice = \"90 riyals\";\nconsole.log(breadPrice);\n\nlet breadPrice = \"120 riyals\";"},{"c":1,"t":"let breadPrice = \"120 riyals\";\n\nconsole.log(breadPrice);\nconsole.log(\"Discount applied.\");\nbreadPrice = \"90 riyals\";\nconsole.log(breadPrice);"},{"c":1,"t":"breadPrice = \"90 riyals\";\nconsole.log(breadPrice);\nconsole.log(\"Discount applied.\");\nconsole.log(breadPrice);\n\nlet breadPrice = \"120 riyals\";"}],"a":2},{"n":2,"q":"Identify the program that prints \"I turned 25 years old today.\"","opts":[{"c":1,"t":"if (today > myBirthday) {\n    console.log(\"I turned 25 years old today.\");\n}\nlet today = \"27 September\";\nlet myBirthday = \"27 September\";"},{"c":1,"t":"let today = \"27 September\";\nlet myBirthday = \"27 September\";\n\nif (today == myBirthday) {\n    console.log(\"I turned 25 years old today.\");\n}"},{"c":1,"t":"let today = \"27 September\";\nlet myBirthday = \"27 September\";\n\nif (today > myBirthday) {\n    console.log(\"I turned 25 years old today.\");\n}"},{"c":1,"t":"if (today == myBirthday) {\n    console.log(\"I turned 25 years old today.\");\n}\nlet today = \"27 September\";\nlet myBirthday = \"27 September\";"}],"a":1},{"n":3,"q":"Identify the program that produces the following:","out":"My name is Kumi.\nThank you for having me today.","opts":[{"c":1,"t":"console.log(\"My name is Kumi.\");\nconsole.log(\"Thank you for having me today.\");"},{"c":1,"t":"\"My name is Kumi.\";\n\"Thank you for having me today.\";"},{"c":1,"t":"console.log(\"My name is Kumi.\");\nconsole.log(\"Thank you for coming today.\");"}],"a":0},{"n":4,"q":"Select the result that will be output when this program runs:","code":"console.log(\"Let's have fun.\");\nconsole.log(8 + 2);","opts":[{"t":"Let's have fun.\n6"},{"t":"Let's have fun.\n16"},{"t":"Let's have fun.\n10"},{"t":"Let's have fun.\n4"}],"a":2},{"n":5,"q":"Identify the program that produces the following:","out":"Summer","opts":[{"c":1,"t":";let season = \"Winter\";\n\nconsole.log(season);"},{"c":1,"t":"let season = \"Summer\";\n\nconsole.log(season);"},{"c":1,"t":"let season \"Summer\";\n\nconsole.log(season);"}],"a":1},{"n":6,"q":"Select the result that will be output when this program runs:","code":"let nextStation = \"Station A.\";\n\nconsole.log(\"Next station:\");\nconsole.log(nextStation);\nnextStation = \"Station B.\";\nconsole.log(\"Next station:\");\nconsole.log(nextStation);","opts":[{"t":"Next station:\nStation A.\nNext station:\nStation A.\nStation B."},{"t":"Next station:\nStation A.\nNext station:\nStation B."},{"t":"Next station:\nStation A.\nNext station:"}],"a":1},{"n":7,"q":"Identify the program that prints \"Within the load range.\"","opts":[{"c":1,"t":"let weight = 50;\nlet weightLimit = 100;\n\nif (weight >= weightLimit) {\n    console.log(\"The weight limit has been exceeded.\");\n} if {\n    console.log(\"Within the load range.\");\n}"},{"c":1,"t":"let weight 50;\nlet weightLimit 100;\n\nif (weight >= weightLimit) {\n    console.log(\"The weight limit has been exceeded.\");\n} if {\n    console.log(\"Within the load range.\");\n}"},{"c":1,"t":"let weight = 50;\nlet weightLimit = 100;\n\nif (weight >= weightLimit) {\n    console.log(\"The weight limit has been exceeded.\");\n} else {\n    console.log(\"Within the load range.\");\n}"},{"c":1,"t":"let weight 50;\nlet weightLimit 100;\n\nif (weight >= weightLimit) {\n    console.log(\"The weight limit has been exceeded.\");\n} else {\n    console.log(\"Within the load range.\");\n}"}],"a":2},{"n":8,"q":"Identify the program that produces the following:","out":"Turn on the heater.","opts":[{"c":1,"t":"let currentRoomTemperature = 14;\nlet heatingActivationTemperature = 16;\nlet coolingActivationTemperature = 30;\n\nelse (currentRoomTemperature > coolingActivationTemperature) {\n    console.log(\"I will turn on the air conditioner.\");\n} else if {\n    console.log(\"Turn on the heater.\");\n} else {\n    console.log(\"The temperature is moderate.\");\n}"},{"c":1,"t":"let currentRoomTemperature = 14;\nlet heatingActivationTemperature = 16;\nlet coolingActivationTemperature = 30;\n\nif (currentRoomTemperature > coolingActivationTemperature) {\n    console.log(\"I will turn on the air conditioner.\");\n} else if {\n    console.log(\"Turn on the heater.\");\n} else {\n    console.log(\"The temperature is moderate.\");\n}"},{"c":1,"t":"let currentRoomTemperature = 14;\nlet heatingActivationTemperature = 16;\nlet coolingActivationTemperature = 30;\n\nelse (currentRoomTemperature > coolingActivationTemperature) {\n    console.log(\"I will turn on the air conditioner.\");\n} else if (currentRoomTemperature < heatingActivationTemperature) {\n    console.log(\"Turn on the heater.\");\n} else {\n    console.log(\"The temperature is moderate.\");\n}"},{"c":1,"t":"let currentRoomTemperature = 14;\nlet heatingActivationTemperature = 16;\nlet coolingActivationTemperature = 30;\n\nif (currentRoomTemperature > coolingActivationTemperature) {\n    console.log(\"I will turn on the air conditioner.\");\n} else if (currentRoomTemperature < heatingActivationTemperature) {\n    console.log(\"Turn on the heater.\");\n} else {\n    console.log(\"The temperature is moderate.\");\n}"}],"a":3},{"n":9,"q":"Identify the program that produces the following:","out":"High\nStopped","opts":[{"c":1,"t":"let fanStatus = \"High\";\n\nconsole.log(fanStatus);\nfanStatus = \"Stopped\";\nconsole.log(fanStatus);"},{"c":1,"t":"let fanStatus = \"High\";\n\nfanStatus = \"Stopped\";\nconsole.log(fanStatus);\nconsole.log(fanStatus);"},{"c":1,"t":"let fanStatus = \"High\";\n\nconsole.log(fanStatus);\nconsole.log(fanStatus);\nfanStatus = \"Stopped\";"}],"a":0},{"n":10,"q":"Identify the program that prints \"Over capacity.\"","opts":[{"c":1,"t":"if (peopleNum > venueCapacity) {\n    console.log(\"Over capacity.\");\n} else if (peopleNum < venueCapacity) {\n    console.log(\"Everyone can enter.\");\n} else {\n    console.log(\"At full capacity.\");\n}\n\nlet peopleNum = 1200;\nlet venueCapacity = 1000;"},{"c":1,"t":"let peopleNum = 1200;\nlet venueCapacity = 1000;\n\nif (peopleNum > venueCapacity) {\n    console.log(\"Over capacity.\");\n} else if (peopleNum < venueCapacity) {\n    console.log(\"Everyone can enter.\");\n} else {\n    console.log(\"At full capacity.\");\n}"},{"c":1,"t":"let peopleNum = 1200;\nlet venueCapacity = 1000;\n\nif (peopleNum > venueCapacity) {\n    console.log(\"Over capacity.\");\n} else (peopleNum < venueCapacity) {\n    console.log(\"Everyone can enter.\");\n} else {\n    console.log(\"At full capacity.\");\n}"},{"c":1,"t":"if (peopleNum > venueCapacity) {\n    console.log(\"Over capacity.\");\n} else (peopleNum < venueCapacity) {\n    console.log(\"Everyone can enter.\");\n} else {\n    console.log(\"At full capacity.\");\n}\n\nlet peopleNum = 1200;\nlet venueCapacity = 1000;"}],"a":1},{"n":11,"q":"Identify the program that produces the following:","out":"The weather is sunny today.","opts":[{"c":1,"t":"console.log(\"The weather is sunny today.\");"},{"c":1,"t":"\"The weather is sunny today.\";"}],"a":0},{"n":12,"q":"Select the result that will be output when this program runs:","code":"let num1 = 7;\nlet num2 = 2;\n\nconsole.log(num1 * num2);\nconsole.log(num1 - num2);","opts":[{"t":"9\n5"},{"t":"14\n5"}],"a":1},{"n":13,"q":"Identify the program that produces the following:","out":"8","opts":[{"c":1,"t":"let num = 9;\n\nnum = num - 1;\nconsole.log(num);"},{"c":1,"t":"let num = 9;\n\nnum - 1 = num;\nconsole.log(num);"}],"a":0},{"n":14,"q":"Identify the program that prints \"Child discount applied.\"","opts":[{"c":1,"t":"let currentAge = 4;\nlet childAge = 6;\n\nif (currentAge <= childAge) {\n    console.log(\"Child discount applied.\");\n} else {\n    console.log(\"Regular fare.\");\n}"},{"c":1,"t":"let currentAge = 4;\nlet childAge = 6;\n\nif (currentAge <= childAge) {\n    console.log(\"Child discount applied.\");\n} else (currentAge > childAge) {\n    console.log(\"Regular fare.\");\n}"}],"a":0},{"n":15,"q":"Identify the program that prints \"You will earn reward points.\"","opts":[{"c":1,"t":"let myPaymentMethod = \"Digital payment.\";\nlet paymentMethodWithCampaign = \"Credit card\";\nlet paymentMethodWithRewardPoint = \"Digital payment.\";\n\nif (myPaymentMethod == paymentMethodWithCampaign) {\n    console.log(\"You can take part in special promotional offers\");\n} if else (myPaymentMethod == paymentMethodWithRewardPoint) {\n    console.log(\"You will earn reward points.\");\n} else {\n    console.log(\"There are no special benefits.\");\n}"},{"c":1,"t":"let myPaymentMethod = \"Digital payment.\";\nlet paymentMethodWithCampaign = \"Credit card\";\nlet paymentMethodWithRewardPoint = \"Digital payment.\";\n\nif (myPaymentMethod == paymentMethodWithCampaign) {\n    console.log(\"You can take part in special promotional offers\");\n} else (myPaymentMethod == paymentMethodWithRewardPoint) {\n    console.log(\"You will earn reward points.\");\n} else {\n    console.log(\"There are no special benefits.\");\n}"},{"c":1,"t":"let myPaymentMethod = \"Digital payment.\";\nlet paymentMethodWithCampaign = \"Credit card\";\nlet paymentMethodWithRewardPoint = \"Digital payment.\";\n\nif (myPaymentMethod == paymentMethodWithCampaign) {\n    console.log(\"You can take part in special promotional offers\");\n} else if (myPaymentMethod == paymentMethodWithRewardPoint) {\n    console.log(\"You will earn reward points.\");\n} else {\n    console.log(\"There are no special benefits.\");\n}"}],"a":2},{"n":16,"q":"Identify the program that produces the following:","out":"A few uses remain.","opts":[{"c":1,"t":"let useCount = 10;\nlet limitUseCount = 12;\n\nif (useCount == limitUseCount) {\n    console.log(\"The usage limit has been reached.\");\n} else (useCount >= 8) {\n    console.log(\"A few uses remain.\");\n}"},{"c":1,"t":"let useCount > 10;\nlet limitUseCount > 12;\n\nif (useCount == limitUseCount) {\n    console.log(\"The usage limit has been reached.\");\n} else (useCount >= 8) {\n    console.log(\"A few uses remain.\");\n}"},{"c":1,"t":"let useCount > 10;\nlet limitUseCount > 12;\n\nif (useCount == limitUseCount) {\n    console.log(\"The usage limit has been reached.\");\n} else if (useCount >= 8) {\n    console.log(\"A few uses remain.\");\n}"},{"c":1,"t":"let useCount = 10;\nlet limitUseCount = 12;\n\nif (useCount == limitUseCount) {\n    console.log(\"The usage limit has been reached.\");\n} else if (useCount >= 8) {\n    console.log(\"A few uses remain.\");\n}"}],"a":3},{"n":17,"q":"Identify the program that prints \"Let's stay inside.\"","opts":[{"c":1,"t":"let weather = \"Rain\";\nif (weather \"Rain\") {\n    console.log(\"Let's stay inside.\");\n} else {\n    console.log(\"Let's go out in the sun.\");\n}"},{"c":1,"t":"let weather = \"Rain\";\nif (weather < \"Rain\") {\n    console.log(\"Let's stay inside.\");\n} else {\n    console.log(\"Let's go out in the sun.\");\n}"},{"c":1,"t":"let weather = \"Rain\";\nif (weather != \"Rain\") {\n    console.log(\"Let's stay inside.\");\n} else {\n    console.log(\"Let's go out in the sun.\");\n}"},{"c":1,"t":"let weather = \"Rain\";\nif (weather == \"Rain\") {\n    console.log(\"Let's stay inside.\");\n} else {\n    console.log(\"Let's go out in the sun.\");\n}"}],"a":3},{"n":18,"q":"Select the result that will be output when this program runs:","code":"let purchaseAmount = 2200;\nlet freeShippingAmount = 2000;\n\nif (purchaseAmount > freeShippingAmount) {\n    console.log(\"Shipping will be free.\");\n} else {\n    console.log(\"Shipping fees will be applied.\");\n}","opts":[{"t":"Shipping fees will be applied."},{"t":"Shipping will be free."}],"a":1},{"n":19,"q":"Identify the program that prints \"Over budget.\"","opts":[{"c":1,"t":"let purchasePrice = 4000;\nlet additionalPurchasePrice = 2000;\nlet budget = 5000;\n\nif (purchasePrice > budget) {\n    console.log(\"Over budget.\");\n} else {\n    console.log(\"Within budget.\");\n}\npurchasePrice = purchasePrice + additionalPurchasePrice;"},{"c":1,"t":"let purchasePrice = 4000;\nlet additionalPurchasePrice = 2000;\nlet budget = 5000;\n\npurchasePrice = purchasePrice + additionalPurchasePrice;\nif (purchasePrice > budget) {\n    console.log(\"Over budget.\");\n} else {\n    console.log(\"Within budget.\");\n}"}],"a":1},{"n":20,"q":"Identify the program that prints \"You don't have enough money.\"","opts":[{"c":1,"t":"if (myWallet > bookPrice) {\n    console.log(\"You can buy the book.\");\n} else {\n    console.log(\"You don't have enough money.\");\n}\n\nlet bookPrice = 1500;\nlet myWallet = 1000;"},{"c":1,"t":"let bookPrice = 1500;\nlet myWallet = 1000;\n\nif (myWallet < bookPrice) {\n    console.log(\"You can buy the book.\");\n} else {\n    console.log(\"You don't have enough money.\");\n}"},{"c":1,"t":"if (myWallet < bookPrice) {\n    console.log(\"You can buy the book.\");\n} else {\n    console.log(\"You don't have enough money.\");\n}\n\nlet bookPrice = 1500;\nlet myWallet = 1000;"},{"c":1,"t":"let bookPrice = 1500;\nlet myWallet = 1000;\n\nif (myWallet > bookPrice) {\n    console.log(\"You can buy the book.\");\n} else {\n    console.log(\"You don't have enough money.\");\n}"}],"a":3}]}];
+const PALETTE = ['#7c9cff','#4fd1c5','#f6ad55','#f687b3','#9f7aea','#68d391','#63b3ed','#f6e05e'];
+const LETTERS = ['A','B','C','D','E'];
+
+const $ = (s) => document.querySelector(s);
+const homeEl = $('#home'), quizEl = $('#quiz'), resEl = $('#result');
+
+let queue = [];      // [{test, q}]
+let idx = 0;
+let score = 0;
+let answered = false;
+let misses = [];
+let timer = null;
+let label = '';
+let lastMode = null;
+
+/* ---------- home ---------- */
+function buildHome(){
+  const list = $('#testList');
+  list.innerHTML = '';
+  DATA.forEach((t, i) => {
+    const b = document.createElement('button');
+    b.className = 'tcard';
+    const dot = document.createElement('span');
+    dot.className = 'dot';
+    dot.style.background = PALETTE[i % PALETTE.length];
+    dot.style.color = PALETTE[i % PALETTE.length];
+    const nm = document.createElement('span');
+    nm.className = 'tname';
+    nm.textContent = t.name;
+    const meta = document.createElement('span');
+    meta.className = 'tmeta';
+    meta.textContent = t.questions.length + ' questions';
+    b.append(dot, nm, meta);
+    b.addEventListener('click', () => start(i));
+    list.appendChild(b);
+  });
+  $('#startAll').textContent = 'Start all ' + DATA.reduce((n,t)=>n+t.questions.length,0) + ' questions';
+}
+
+/* ---------- quiz ---------- */
+function start(mode){
+  queue = [];
+  if (mode === 'all'){
+    label = 'All tests';
+    DATA.forEach(t => t.questions.forEach(q => queue.push({test: t.name, q})));
+  } else {
+    const t = DATA[mode];
+    label = t.name;
+    t.questions.forEach(q => queue.push({test: t.name, q}));
+  }
+  lastMode = mode;
+  idx = 0; score = 0; misses = [];
+  homeEl.classList.add('hidden'); resEl.classList.add('hidden');
+  quizEl.classList.remove('hidden');
+  render();
+  window.scrollTo(0,0);
+}
+
+function render(){
+  answered = false;
+  const item = queue[idx];
+  const q = item.q;
+  const accent = PALETTE[idx % PALETTE.length];
+  const card = $('#qcard');
+  card.style.setProperty('--accent', accent);
+  card.style.borderTopColor = accent;
+
+  $('#qnum').textContent = 'Q' + (idx + 1);
+  $('#qtag').textContent = label === 'All tests' ? item.test : label;
+  $('#topcount').textContent = (idx + 1) + ' of ' + queue.length + '   ·   Score ' + score;
+  $('#toptest').textContent = label;
+  const bar = $('#barfill');
+  bar.style.width = ((idx) / queue.length * 100) + '%';
+  bar.style.background = 'linear-gradient(90deg,' + accent + ',#4fd1c5)';
+
+  $('#qtext').textContent = q.q;
+
+  const codeEl = $('#qcode');
+  if (q.code){ codeEl.textContent = q.code; codeEl.classList.remove('hidden'); }
+  else { codeEl.classList.add('hidden'); codeEl.textContent = ''; }
+
+  const outWrap = $('#qoutwrap');
+  if (q.out){ $('#qout').textContent = q.out; outWrap.classList.remove('hidden'); }
+  else { outWrap.classList.add('hidden'); }
+
+  const opts = $('#opts');
+  opts.innerHTML = '';
+  q.opts.forEach((o, i) => {
+    const b = document.createElement('button');
+    b.className = 'opt';
+    b.type = 'button';
+    const key = document.createElement('span');
+    key.className = 'key';
+    key.textContent = LETTERS[i] || String(i + 1);
+    const tx = document.createElement('span');
+    tx.className = 'otext';
+    if (o.c){
+      const pre = document.createElement('pre');
+      pre.className = 'ocode';
+      pre.textContent = o.t;
+      tx.appendChild(pre);
+    } else {
+      tx.textContent = o.t;
+    }
+    b.append(key, tx);
+    b.addEventListener('click', () => choose(i, b));
+    opts.appendChild(b);
+  });
+
+  const fb = $('#feedback');
+  fb.className = 'feedback';
+  fb.innerHTML = '';
+  $('#nextBtn').classList.remove('show');
+  $('#nextBtn').textContent = (idx === queue.length - 1) ? 'See results →' : 'Next question →';
+  window.scrollTo({top: 0, behavior: 'instant'});
+}
+
+function choose(i, btn){
+  if (answered) return;
+  answered = true;
+  const q = queue[idx].q;
+  const buttons = Array.from($('#opts').children);
+  buttons.forEach((b, j) => {
+    b.disabled = true;
+    if (j === q.a) b.classList.add('correct');
+    else if (j === i) b.classList.add('wrong');
+    else b.classList.add('dim');
+  });
+
+  const fb = $('#feedback');
+  if (i === q.a){
+    score++;
+    fb.className = 'feedback show good';
+    fb.innerHTML = '<span>✓ Correct</span>';
+  } else {
+    misses.push({test: queue[idx].test, n: idx + 1, q: q, picked: i});
+    fb.className = 'feedback show bad';
+    fb.innerHTML = '<span>✕ Not quite<small>The correct answer is highlighted in green.</small></span>';
+  }
+  $('#topcount').textContent = (idx + 1) + ' of ' + queue.length + '   ·   Score ' + score;
+  const nb = $('#nextBtn');
+  nb.classList.add('show');
+  nb.onclick = next;
+  clearTimeout(timer);
+  timer = setTimeout(next, 2600);
+}
+
+function next(){
+  clearTimeout(timer);
+  if (idx >= queue.length - 1){ showResult(); return; }
+  idx++;
+  render();
+}
+
+/* ---------- result ---------- */
+function showResult(){
+  quizEl.classList.add('hidden');
+  resEl.classList.remove('hidden');
+  const total = queue.length;
+  const pct = Math.round(score / total * 100);
+  $('#pct').textContent = pct + '%';
+  $('#pctsub').textContent = score + ' out of ' + total + ' correct  ·  ' + label;
+  let msg = 'Keep practising';
+  if (pct >= 90) msg = 'Excellent work';
+  else if (pct >= 75) msg = 'Great job';
+  else if (pct >= 50) msg = 'Good start';
+  $('#msg').textContent = msg;
+  $('#chipOk').textContent = '✓ ' + score + ' correct';
+  $('#chipBad').textContent = '✕ ' + (total - score) + ' wrong';
+
+  const rv = $('#reviewList');
+  rv.innerHTML = '';
+  if (!misses.length){
+    const d = document.createElement('div');
+    d.className = 'ritem';
+    d.innerHTML = '<div class="rq">Perfect run. Nothing to review.</div>';
+    rv.appendChild(d);
+  } else {
+    misses.forEach(m => {
+      const d = document.createElement('div');
+      d.className = 'ritem';
+      const rq = document.createElement('div');
+      rq.className = 'rq';
+      rq.textContent = 'Q' + m.n + ' · ' + m.test + ' — ' + shorten(m.q.q, 110);
+      const yours = document.createElement('div');
+      yours.className = 'rline';
+      const yv = optText(m.q.opts[m.picked]);
+  yours.innerHTML = 'Your answer:' + (yv.includes('\n') ? '<br>' : ' ') + '<b>' + esc(shorten(yv, 150)) + '</b>';
+      const right = document.createElement('div');
+      right.className = 'rline good';
+      const cv = optText(m.q.opts[m.q.a]);
+  right.innerHTML = 'Correct:' + (cv.includes('\n') ? '<br>' : ' ') + '<b>' + esc(shorten(cv, 150)) + '</b>';
+      d.append(rq, yours, right);
+      rv.appendChild(d);
+    });
+  }
+  $('#reviewWrap').classList.toggle('hidden', false);
+  $('#againBtn').textContent = 'Try this again';
+  window.scrollTo(0,0);
+}
+
+function optText(o){ return o.t.replace(/[ \t]+$/gm, '').trim(); }
+function shorten(s, n){ return s.length > n ? s.slice(0, n - 1) + '…' : s; }
+function esc(s){ return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+function toHome(){
+  clearTimeout(timer);
+  quizEl.classList.add('hidden'); resEl.classList.add('hidden');
+  homeEl.classList.remove('hidden');
+  window.scrollTo(0,0);
+}
+
+/* ---------- wiring ---------- */
+$('#startAll').addEventListener('click', () => start('all'));
+$('#backBtn').addEventListener('click', toHome);
+$('#againBtn').addEventListener('click', () => start(lastMode));
+$('#menuBtn').addEventListener('click', toHome);
+buildHome();
+</script>
+</body>
+</html>
